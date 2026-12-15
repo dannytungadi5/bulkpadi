@@ -69,6 +69,13 @@ export function parseStored(text) {
   }
 }
 
+// The part of the state that is worth syncing between tabs. savedAt is deliberately
+// left out: a new timestamp is not a change, and treating it as one made two tabs
+// ping-pong writes and false "another tab changed this" notices.
+export function contentKey(state) {
+  return JSON.stringify({ lots: state.lots, activeLotId: state.activeLotId });
+}
+
 export function serialize(state) {
   return JSON.stringify({ lots: state.lots, activeLotId: state.activeLotId, savedAt: Date.now() });
 }
@@ -103,6 +110,7 @@ export function reduce(state, action) {
     }
     case 'hydrate': {
       const { state: next, recovered } = sanitize(action.payload);
+      if (contentKey(next) === contentKey(state)) return state;
       return {
         ...state,
         lots: next.lots,

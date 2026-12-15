@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
 import { DEMO_SCRIPT } from './engine/seed.js';
 import { computeLot } from './engine/lot.js';
-import { STORAGE_KEY, buildInitial, parseStored, reduce, serialize } from './state/store-core.js';
+import { STORAGE_KEY, buildInitial, contentKey, parseStored, reduce, serialize } from './state/store-core.js';
 
 const nowISO = () => new Date().toISOString();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -35,16 +35,18 @@ export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(reduce, undefined, load);
   const timers = useRef([]);
   const cancelled = useRef(false);
-  const lastWritten = useRef(null);
+  const lastWritten = useRef(contentKey(state));
+  const current = useRef(state);
+  current.current = state;
 
-  // Persist, and remember what this tab wrote so the storage listener can tell
-  // its own writes apart from another tab's.
+  // Persist only when the content changed. savedAt alone is not a change, so a second
+  // tab opening (which used to write immediately) no longer looks like an edit.
   useEffect(() => {
     try {
-      const payload = serialize(state);
-      if (payload === lastWritten.current) return;
-      lastWritten.current = payload;
-      window.localStorage.setItem(STORAGE_KEY, payload);
+      const key = contentKey(state);
+      if (key === lastWritten.current) return;
+      lastWritten.current = key;
+      window.localStorage.setItem(STORAGE_KEY, serialize(state));
     } catch {
       /* private mode or a full quota: the demo still runs, it just will not persist */
     }
@@ -55,10 +57,11 @@ export function AppProvider({ children }) {
   useEffect(() => {
     const onStorage = (event) => {
       if (event.key !== STORAGE_KEY) return;
-      if (!event.newValue || event.newValue === lastWritten.current) return;
+      if (!event.newValue) return;
       try {
         const payload = JSON.parse(event.newValue);
-        lastWritten.current = event.newValue;
+        if (contentKey(payload) === contentKey(current.current)) return;
+        lastWritten.current = contentKey(payload);
         dispatch({ type: 'hydrate', payload });
       } catch {
         dispatch({ type: 'hydrate', payload: null, text: 'Another tab saved data this tab could not read, so it started fresh.' });

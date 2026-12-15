@@ -109,9 +109,17 @@ async function main() {
   const recoveredNotice = await page.evaluate(() => document.querySelector('.toast')?.textContent || '');
   check('and the user is told', /started fresh|could not be read/i.test(recoveredNotice), recoveredNotice.slice(0, 60));
 
-  // 6. two tabs do not silently overwrite each other (T1)
+  // 6. two tabs do not silently overwrite each other (T1) and do not chatter (N2)
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'networkidle0' });
+  await page.evaluate(() => {
+    window.__writes = 0;
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function patched(...args) {
+      if (args[0] === 'bulkpadi.state.v1') window.__writes += 1;
+      return original.apply(this, args);
+    };
+  });
   const second = await browser.newPage();
   await second.setViewport({ width: 390, height: 844 });
   await second.goto(`${base}/#/app`, { waitUntil: 'networkidle0' });
@@ -122,6 +130,11 @@ async function main() {
   await sleep(600);
   const secondSeesIt = await second.evaluate(() => document.body.innerText.includes('1 in · 1/8 bags'));
   check('a second tab picks up the order from the first', secondSeesIt);
+  const writes = await page.evaluate(() => window.__writes);
+  check('one change means one write, not a burst', writes <= 2, `${writes} write(s)`);
+  await sleep(900);
+  const noise = await page.evaluate(() => document.querySelector('.toast')?.textContent || '');
+  check('the other tab does not nag on every change', noise === '', noise.slice(0, 50));
   await second.close();
 
   // 7. the scripted demo fills and locks the lot

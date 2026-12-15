@@ -119,14 +119,14 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
 
       <CapField raw={capRaw} setRaw={setCapRaw} floor={floor} name={member.name} />
 
-      <div className="preview">
+      <div className={`preview ${capError ? 'is-placeholder' : ''}`}>
         <div>
-          <span>Bill at today's price</span>
-          <b>{naira(bill)}</b>
+          <span>{capError ? 'Bill (needs a valid cap)' : "Bill at today's price"}</span>
+          <b>{capError ? '—' : naira(bill)}</b>
         </div>
         <div>
-          <span>Saved vs retail</span>
-          <b className="good">{naira(savings)}</b>
+          <span>{capError ? 'Saving (needs a valid cap)' : 'Saved vs retail'}</span>
+          <b className="good">{capError ? '—' : naira(savings)}</b>
         </div>
       </div>
 

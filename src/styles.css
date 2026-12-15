@@ -863,3 +863,49 @@ body.sheet-open { overflow: hidden; }
 @media (min-width: 900px) {
   .bills-wrap { max-width: 980px; margin: 0 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
 }
+
+/* ---------- audit round 2 ---------- */
+
+/* N1: on wide screens the price pact sits in the right column, above the households,
+   so the panel that carries the promise is visible without scrolling. */
+@media (min-width: 1024px) {
+  .board-grid {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    column-gap: 14px;
+    row-gap: 14px;
+    align-items: start;
+  }
+  .board-card { grid-column: 1; }
+  .summary-card { grid-column: 1; }
+}
+
+/* N3: the agent log card is dark, so its label needs light ink */
+.log-card .eyebrow { color: var(--muted-light); }
+
+/* N4: three small texts that were under the contrast floor */
+.bubble-time { font-size: 11px; color: var(--muted); }
+.chat-row.agent .bubble-time { color: rgba(255, 246, 227, 0.74); }
+.hero-num.was { color: rgba(10, 31, 24, 0.55); }
+.hero-pact-tag { background: var(--clay-text); font-size: 10.5px; }
+
+/* N5: touch targets actually at 44px, matching the changelog */
+.lot-chip { min-height: 44px; }
+.rest-chip { min-height: 44px; }
+.btn-xs { min-height: 44px; }
+.icon-btn { width: 44px; height: 44px; }
+.link-btn { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* N7: a bill for an order that cannot be sent is not a number */
+.preview.is-placeholder b { color: var(--muted); }
+
+/* the long version of the price basis, kept on the landing page */
+.sources { padding: 34px 0; border-top: 1px solid var(--line-light); }
+.sources h2 { font-size: clamp(24px, 4.6vw, 38px); margin: 10px 0 16px; max-width: 24ch; }
+.sources p { font-size: 13.5px; line-height: 1.6; color: rgba(255, 246, 227, 0.82); max-width: 62ch; margin-bottom: 12px; }
+.source-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.source-list a {
+  color: rgba(255, 246, 227, 0.78); font-size: 12.5px;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 246, 227, 0.3);
+}
+.source-list a:hover { color: var(--gold); }
+.landing-foot { grid-template-columns: 1fr; }

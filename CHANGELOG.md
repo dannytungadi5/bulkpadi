@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.1
+
+Second audit round.
+
+- The price pact panel moves into the right column from 1024px up, so the panel that
+  carries the promise is on the first screen: it sits at y=93-386 at 1280x900, 1280x800
+  and 1440x900. On mobile it still flows under the board.
+- The board's price note is one line with a link to the full explanation on the landing
+  page; the long version stays on the landing page and in the README.
+- Two tabs no longer chatter: state is written only when the content changes, savedAt is
+  not treated as a change, and a hydrate with identical content raises no notice.
+- The agent log label was dark on dark (1.1:1); it is now 9.05:1.
+- Group timestamps, the struck-through hero price and the CAP badge are all above their
+  contrast thresholds (4.75:1, 3.81:1 for large text, 6.51:1).
+- Touch targets: lot chips, rest chips, small buttons, the sheet close button and text
+  links are all 44px, so the claim in the previous changelog is now true.
+- "2 more bags drop every bag", not "drops".
+- The order sheet shows a dash instead of a bill and saving while the cap is invalid.
+
 ## 0.2.0
 
 Audit fixes, no new features.

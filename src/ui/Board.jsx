@@ -1,5 +1,21 @@
+import { useEffect, useState } from 'react';
 import { useApp } from '../store.jsx';
 import { BagProgress, PriceLadder, StatusPill, clockTime, naira, pct, useFlashOnChange } from './bits.jsx';
+
+// On a wide screen the price pact sits in the right column, so the panel that carries
+// the promise is on the first screen instead of under the fold.
+function useWideLayout() {
+  const query = '(min-width: 1024px)';
+  const [wide, setWide] = useState(() => (typeof window === 'undefined' ? false : window.matchMedia(query).matches));
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = (event) => setWide(event.matches);
+    setWide(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return wide;
+}
 
 function GateRow({ ok, label, detail }) {
   return (
@@ -61,9 +77,9 @@ const ACTIVITY_ICON = {
 export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
   const { state, lot, derived: d, act, select, reset, runDemo } = useApp();
   const priceRef = useFlashOnChange(d.unitPrice);
+  const wide = useWideLayout();
 
   const capBlocked = d.capBreaches.length > 0;
-  const deepest = lot.tiers.reduce((low, tier) => (tier.price < low ? tier.price : low), lot.tiers[0].price);
   const gateTargetDetail = d.targetReached
     ? `${d.totalQty} of ${d.targetQty} bags in the lot`
     : `${d.totalQty} of ${d.targetQty} bags, ${d.shortfall} more needed`;
@@ -72,6 +88,54 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
     : d.households.length === 0
       ? 'No orders yet, so no cap is at risk'
       : `All ${d.households.length} households accept ${naira(d.unitPrice)} a bag`;
+
+  const gate = (
+        <section className="card gate-card">
+          <div className="gate-head">
+            <p className="eyebrow">Price pact</p>
+            {d.locked ? (
+              <span className="gate-state locked">locked</span>
+            ) : (
+              <label className="auto-lock">
+                <input
+                  type="checkbox"
+                  checked={lot.autoLock !== false}
+                  onChange={(e) => act({ type: 'autolock', value: e.target.checked })}
+                />
+                <span>Agent auto-lock</span>
+              </label>
+            )}
+          </div>
+          <ul className="gate-list">
+            <GateRow ok={!capBlocked} label="Every household's cap respected" detail={gateCapDetail} />
+            <GateRow ok={d.targetReached} label="Target full" detail={gateTargetDetail} />
+          </ul>
+          {d.locked ? (
+            <div className="gate-locked">
+              <div>
+                <span className="eyebrow">Locked</span>
+                <p>
+                  <b>{lot.lock.qty} bags</b> at <b>{naira(lot.lock.unitPrice)}</b> · {naira(lot.lock.total)} total
+                </p>
+              </div>
+              <div className="gate-locked-save">
+                <span>{naira(lot.lock.savings)}</span>
+                <small>saved vs retail</small>
+              </div>
+            </div>
+          ) : (
+            <button className="btn btn-primary btn-block" disabled={!d.canLock} onClick={() => act({ type: 'lock' })}>
+              {d.canLock ? 'Lock lot & split bills' : capBlocked ? 'Holding the line on a cap' : 'Waiting for the target'}
+            </button>
+          )}
+          {!d.locked && (
+            <p className="gate-foot">
+              A cap is a promise to a household. While one is broken the agent keeps collecting instead of locking, and
+              nobody is charged above the price they named.
+            </p>
+          )}
+        </section>
+  );
 
   return (
     <div className="board-grid">
@@ -130,7 +194,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
             <PriceLadder tiers={lot.tiers} qty={d.totalQty} unitPrice={d.unitPrice} locked={d.locked} />
             {!d.locked && d.next && d.next.price < d.unitPrice && (
               <p className="nudge">
-                <b>{d.bagsToNextTier}</b> more {d.bagsToNextTier === 1 ? 'bag' : 'bags'} drops every bag to{' '}
+                <b>{d.bagsToNextTier}</b> more {d.bagsToNextTier === 1 ? 'bag drops' : 'bags drop'} every bag to{' '}
                 <b>{naira(d.next.price)}</b>
               </p>
             )}
@@ -139,64 +203,13 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
             )}
           </div>
 
-          <div className="board-source">
-            <p>
-              Retail benchmark {naira(lot.retailUnitPrice)} a bag, from public Nigerian market reporting, Nov–Dec 2026.
-              The source median for the same bag is {naira(lot.retailMedian)}.
-            </p>
-            <p>
-              Savings are measured against the {naira(lot.retailUnitPrice)} benchmark. At the deepest price step of
-              this lot, the same bag is about <b>{pct(1 - deepest / lot.retailMedian)}</b> cheaper than the{' '}
-              {naira(lot.retailMedian)} median. Wholesale steps are illustrative, not a supplier quote.
-            </p>
-          </div>
+          <p className="board-source">
+            Wholesale steps are illustrative, not a supplier quote.{' '}
+            <a href="#/sources">Sources and how the saving is counted</a>
+          </p>
         </section>
 
-        <section className="card gate-card">
-          <div className="gate-head">
-            <p className="eyebrow">Price pact</p>
-            {d.locked ? (
-              <span className="gate-state locked">locked</span>
-            ) : (
-              <label className="auto-lock">
-                <input
-                  type="checkbox"
-                  checked={lot.autoLock !== false}
-                  onChange={(e) => act({ type: 'autolock', value: e.target.checked })}
-                />
-                <span>Agent auto-lock</span>
-              </label>
-            )}
-          </div>
-          <ul className="gate-list">
-            <GateRow ok={!capBlocked} label="Every household's cap respected" detail={gateCapDetail} />
-            <GateRow ok={d.targetReached} label="Target full" detail={gateTargetDetail} />
-          </ul>
-          {d.locked ? (
-            <div className="gate-locked">
-              <div>
-                <span className="eyebrow">Locked</span>
-                <p>
-                  <b>{lot.lock.qty} bags</b> at <b>{naira(lot.lock.unitPrice)}</b> · {naira(lot.lock.total)} total
-                </p>
-              </div>
-              <div className="gate-locked-save">
-                <span>{naira(lot.lock.savings)}</span>
-                <small>saved vs retail</small>
-              </div>
-            </div>
-          ) : (
-            <button className="btn btn-primary btn-block" disabled={!d.canLock} onClick={() => act({ type: 'lock' })}>
-              {d.canLock ? 'Lock lot & split bills' : capBlocked ? 'Holding the line on a cap' : 'Waiting for the target'}
-            </button>
-          )}
-          {!d.locked && (
-            <p className="gate-foot">
-              A cap is a promise to a household. While one is broken the agent keeps collecting instead of locking, and
-              nobody is charged above the price they named.
-            </p>
-          )}
-        </section>
+        {!wide && gate}
 
         {d.locked && (
           <section className="card summary-card">
@@ -237,6 +250,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
       </div>
 
       <div className="col-side">
+        {wide && gate}
         <section className="card houses-card">
           <div className="houses-head">
             <div>

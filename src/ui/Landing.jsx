@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useApp } from '../store.jsx';
 import { Logo, naira, pct } from './bits.jsx';
 
@@ -20,6 +21,13 @@ export default function Landing({ onEnter }) {
   const { state, lot } = useApp();
   const retail = lot.retailUnitPrice;
   const best = lot.tiers[lot.tiers.length - 1].price;
+
+  // #/sources arrives as a route, so scroll to the section it names.
+  useEffect(() => {
+    if (window.location.hash !== '#/sources') return;
+    const el = document.getElementById('sources');
+    if (el) el.scrollIntoView({ block: 'start' });
+  }, []);
 
   return (
     <main className="landing">
@@ -204,26 +212,41 @@ export default function Landing({ onEnter }) {
         </p>
       </section>
 
+      <section className="sources" id="sources">
+        <p className="eyebrow">Sources and how the saving is counted</p>
+        <h2>Where these numbers come from</h2>
+        <p>
+          The retail benchmark for the rice lot is {naira(retail)} for a 50 kg bag, taken from public Nigerian market
+          reporting in November and December 2026. The median for the same bag in that data is {naira(lot.retailMedian)}{' '}
+          across 13 markets in early December 2026, and individual markets ranged from ₦40,000 to ₦85,000.
+        </p>
+        <p>
+          Savings are measured against the {naira(retail)} benchmark: the deepest price step of this lot is{' '}
+          {pct(1 - best / retail)} below it. Against the {naira(lot.retailMedian)} median the same lot is about{' '}
+          {pct(1 - best / lot.retailMedian)} cheaper. Both numbers are on the board. Neither is inflated to look
+          better, and the choice of benchmark is stated rather than hidden.
+        </p>
+        <p>
+          Wholesale steps are illustrative discounts applied to those benchmarks, not a supplier quote. The beans and
+          garri lots use the same method with their own benchmarks.
+        </p>
+        <ul className="source-list">
+          {SOURCES.map((s) => (
+            <li key={s.href}>
+              <a href={s.href} target="_blank" rel="noreferrer noopener">
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <footer className="landing-foot">
-        <div>
-          <Logo size={26} withWord />
-          <p className="foot-note">
-            BulkPadi · demo build for a hackathon. Prices illustrative, group simulated, checkout not connected to a
-            bank.
-          </p>
-        </div>
-        <div className="foot-sources">
-          <p className="eyebrow">Retail price sources</p>
-          <ul>
-            {SOURCES.map((s) => (
-              <li key={s.href}>
-                <a href={s.href} target="_blank" rel="noreferrer noopener">
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Logo size={26} withWord />
+        <p className="foot-note">
+          BulkPadi · demo build for a hackathon. Prices illustrative, group simulated, checkout not connected to a
+          bank.
+        </p>
       </footer>
     </main>
   );
