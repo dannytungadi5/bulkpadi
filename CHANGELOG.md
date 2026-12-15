@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+Saved log entries keep unique IDs after a repair.
+
 ## 0.3.4
 
 The agent log now shows each event once and in order, and repairs duplicate IDs in saved logs.

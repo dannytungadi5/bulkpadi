@@ -16,7 +16,18 @@ export function useApp() {
 
 function load() {
   try {
-    const { state, recovered } = parseStored(window.localStorage.getItem(STORAGE_KEY));
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const { state, recovered } = parseStored(stored);
+    if (!recovered && stored) {
+      try {
+        const saved = JSON.parse(stored);
+        if (contentKey(saved) !== contentKey(state)) {
+          window.localStorage.setItem(STORAGE_KEY, serialize(state));
+        }
+      } catch {
+        // Storage can reject a repair; the normalized state still works in memory.
+      }
+    }
     if (!recovered) return state;
     return {
       ...state,

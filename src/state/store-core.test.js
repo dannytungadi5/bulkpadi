@@ -142,6 +142,18 @@ test('sanitize repairs duplicate or missing activity IDs without changing event 
   assert.ok(activity.every((entry) => typeof entry.id === 'string' && entry.id.length > 0));
 });
 
+test('a saved-state repair is safe when storage refuses the write', () => {
+  const state = buildInitial();
+  state.lots.rice.activity = [
+    { id: 'rice-a1', type: 'order', text: 'first', at: AT },
+    { id: 'rice-a1', type: 'price', text: 'second', at: AT },
+  ];
+  const { state: repaired } = sanitize({ lots: state.lots, activeLotId: 'rice' });
+  assert.equal(repaired.lots.rice.activity.length, 2);
+  assert.equal(new Set(repaired.lots.rice.activity.map((entry) => entry.id)).size, 2);
+  assert.deepEqual(repaired.lots.rice.activity.map((entry) => entry.text), ['first', 'second']);
+});
+
 test('broken JSON is survivable', () => {
   const { state } = parseStored('{"lots": ');
   assert.equal(computeLot(state.lots.rice).totalQty, 0);

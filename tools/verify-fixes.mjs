@@ -94,6 +94,27 @@ function manualGarriState() {
   return JSON.stringify(state);
 }
 
+function stateWithDuplicateRiceActivity() {
+  const state = buildInitial();
+  let lot = state.lots.rice;
+  const actions = [
+    { type: 'order', memberId: 'amaka', qty: 2 },
+    { type: 'order', memberId: 'tunde', qty: 2 },
+    { type: 'order', memberId: 'ngozi', qty: 2 },
+    { type: 'order', memberId: 'bola', qty: 2 },
+    { type: 'cancel', memberId: 'bola' },
+    { type: 'order', memberId: 'chidi', qty: 2 },
+    { type: 'order', memberId: 'yemi', qty: 2 },
+  ];
+  for (const action of actions) lot = reduceLot(lot, action, '2026-12-15T13:00:00.000Z').lot;
+  const expected = lot.activity.map(({ text, at }) => ({ text, at }));
+  const activity = lot.activity.map((entry) => ({ ...entry }));
+  activity[1].id = activity[0].id;
+  activity[3].id = activity[2].id;
+  state.lots.rice = { ...lot, activity };
+  return { serialized: JSON.stringify(state), expected };
+}
+
 const shot = (page, name) => page.screenshot({ path: path.join(outDir, name), fullPage: false });
 
 // The demo exercises multiple events from one action and consecutive price breaks.
@@ -125,6 +146,94 @@ const shot = (page, name) => page.screenshot({ path: path.join(outDir, name), fu
   await page.evaluate(() => document.querySelector('.log-card').scrollIntoView({ block: 'center' }));
   await sleep(250);
   await shot(page, '41-agent-log-garri-lock.png');
+  await page.close();
+}
+
+// A single load persists repaired IDs once, without changing event text, time or order.
+{
+  const { serialized, expected } = stateWithDuplicateRiceActivity();
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 2 });
+  await page.evaluateOnNewDocument((key, value) => {
+    window.localStorage.setItem(key, value);
+    const original = Storage.prototype.setItem;
+    let writes = 0;
+    Object.defineProperty(window, '__bulkPadiStorageWrites', { get: () => writes });
+    Storage.prototype.setItem = function (name, content) {
+      if (name === key) writes += 1;
+      return original.call(this, name, content);
+    };
+  }, STORAGE_KEY, serialized);
+  await page.goto(`http://127.0.0.1:${port}/#/app`, { waitUntil: 'networkidle0' });
+  await page.evaluate(() => document.fonts.ready);
+  await sleep(350);
+  const result = await page.evaluate(({ key, expectedEvents }) => {
+    const saved = JSON.parse(window.localStorage.getItem(key));
+    const activity = saved.lots.rice.activity;
+    const ids = activity.map((entry) => entry.id);
+    const rows = [...document.querySelectorAll('.log-card .log-list .log-item')].map((row) => ({
+      id: row.getAttribute('data-log-id'),
+      text: row.querySelector('.log-text')?.textContent.trim() || '',
+    }));
+    const expectedVisible = expectedEvents.slice(0, 6);
+    return {
+      writeCount: window.__bulkPadiStorageWrites,
+      eventCount: activity.length,
+      uniqueIds: ids.every((id) => typeof id === 'string' && id.length > 0) && new Set(ids).size === ids.length,
+      contentPreserved: activity.length === expectedEvents.length && activity.every((entry, index) => entry.text === expectedEvents[index].text && entry.at === expectedEvents[index].at),
+      chronological: activity.every((entry, index) => !index || Date.parse(activity[index - 1].at) >= Date.parse(entry.at)),
+      rowCount: rows.length,
+      rowsMatch: rows.length === expectedVisible.length && rows.every((row, index) => row.id === activity[index].id && row.text === expectedVisible[index].text),
+    };
+  }, { key: STORAGE_KEY, expectedEvents: expected });
+  check(
+    'loading duplicate saved IDs writes one repaired copy and preserves all events',
+    result.writeCount === 1 && result.eventCount === expected.length && result.uniqueIds && result.contentPreserved && result.chronological && result.rowCount === 6 && result.rowsMatch && pageErrors.length === 0,
+    `${result.eventCount} events, ${result.writeCount} storage write, unique=${result.uniqueIds}, rows=${result.rowCount}, errors=${pageErrors.length}`,
+  );
+  await page.evaluate(() => document.querySelector('.log-card').scrollIntoView({ block: 'center' }));
+  await sleep(200);
+  await shot(page, '42-saved-log-migration.png');
+  await page.close();
+}
+
+// If storage refuses the one-time repair, the app still renders the normalized log in memory.
+{
+  const { serialized, expected } = stateWithDuplicateRiceActivity();
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 2 });
+  await page.evaluateOnNewDocument((key, value) => {
+    window.localStorage.setItem(key, value);
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, content) {
+      if (name === key) throw new DOMException('Storage is full', 'QuotaExceededError');
+      return original.call(this, name, content);
+    };
+  }, STORAGE_KEY, serialized);
+  await page.goto(`http://127.0.0.1:${port}/#/app`, { waitUntil: 'networkidle0' });
+  await page.evaluate(() => document.fonts.ready);
+  await sleep(350);
+  const result = await page.evaluate((expectedEvents) => {
+    const rows = [...document.querySelectorAll('.log-card .log-list .log-item')].map((row) => ({
+      id: row.getAttribute('data-log-id'),
+      text: row.querySelector('.log-text')?.textContent.trim() || '',
+    }));
+    return {
+      topbar: document.querySelector('.topbar-meta')?.textContent.trim() || '',
+      rowCount: rows.length,
+      uniqueRowIds: new Set(rows.map((row) => row.id)).size === rows.length,
+      rowsMatch: rows.length === 6 && rows.every((row, index) => row.text === expectedEvents[index].text),
+    };
+  }, expected);
+  check(
+    'storage failure keeps the repaired log usable in memory',
+    result.topbar.includes('locked') && result.rowCount === 6 && result.uniqueRowIds && result.rowsMatch && pageErrors.length === 0,
+    `${result.topbar}, ${result.rowCount} rows, unique=${result.uniqueRowIds}, errors=${pageErrors.length}`,
+  );
   await page.close();
 }
 
