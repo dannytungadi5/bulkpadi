@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+Updated product wording and renamed the privacy check script.
+
 ## 0.3.1
 
 The hero card quoted two discount bases at once: the headline named the lot target (11% off

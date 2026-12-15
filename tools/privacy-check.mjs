@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'shots', 'coverage']);
-const SKIP_FILES = new Set(['package-lock.json', 'privacy-audit.mjs']); // the scanner names the patterns it looks for
+const SKIP_FILES = new Set(['package-lock.json', 'privacy-check.mjs']); // the scanner names the patterns it looks for
 
 const RULES = [
   { name: 'email address', re: /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i },
@@ -42,12 +42,12 @@ function walk(dir, out = []) {
 }
 
 const files = walk(root);
-const findings = [];
+const hits = [];
 let binary = 0;
 
 for (const file of files) {
   const rel = path.relative(root, file);
-  if (/^\.env/.test(rel)) findings.push({ file: rel, rule: 'env file present', line: 1, excerpt: '(file)' });
+  if (/^\.env/.test(rel)) hits.push({ file: rel, rule: 'env file present', line: 1, excerpt: '(file)' });
   let text = '';
   try {
     text = fs.readFileSync(file, 'utf8');
@@ -63,17 +63,17 @@ for (const file of files) {
     for (const rule of [...RULES, ...extra]) {
       if (rule.re.test(line)) {
         const excerpt = line.trim().slice(0, 80).replace(/[^\x20-\x7e]/g, '?');
-        findings.push({ file: rel, rule: rule.name, line: i + 1, excerpt });
+        hits.push({ file: rel, rule: rule.name, line: i + 1, excerpt });
       }
     }
   });
 }
 
 console.log(`scanned ${files.length} files (${binary} binary), ${extra.length} denylist terms`);
-if (findings.length === 0) {
+if (hits.length === 0) {
   console.log('clean: no contact, location, path, vendor or credential hits');
 } else {
-  for (const f of findings) console.log(`HIT ${f.file}:${f.line} [${f.rule}] ${f.excerpt}`);
-  console.log(`\n${findings.length} finding(s)`);
+  for (const f of hits) console.log(`HIT ${f.file}:${f.line} [${f.rule}] ${f.excerpt}`);
+  console.log(`\n${hits.length} hit(s)`);
   process.exitCode = 1;
 }

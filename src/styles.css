@@ -892,7 +892,7 @@ body.sheet-open { overflow: hidden; }
 .hero-pact-body { font-size: 11.5px; line-height: 1.45; color: rgba(10, 31, 24, 0.78); }
 .hero-pact-body b { font-family: var(--money); font-weight: 800; color: var(--ink); }
 
-/* ---------- audit fixes: validation, contrast, layout ---------- */
+/* ---------- control states, contrast and layout ---------- */
 
 /* every control that is not a text link is at least 44px, in one list, so a
    context rule cannot quietly win and shrink a button back down */
@@ -922,7 +922,7 @@ body.sheet-open { overflow: hidden; }
   .bills-wrap { max-width: 980px; margin: 0 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
 }
 
-/* ---------- audit round 2 ---------- */
+/* ---------- responsive layout and contrast ---------- */
 
 /* N1: on wide screens the price pact sits in the right column, above the households,
    so the panel that carries the promise is visible without scrolling. */
@@ -985,7 +985,7 @@ body.sheet-open { overflow: hidden; }
 }
 .bill-row { animation: billIn 320ms cubic-bezier(0.22, 0.8, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
 
-/* ---------- audit round 3 ---------- */
+/* ---------- control contrast and disabled states ---------- */
 
 /* M2: the sand card needs ink darker than --muted for the auto-lock label */
 .auto-lock { color: rgba(10, 31, 24, 0.78); }

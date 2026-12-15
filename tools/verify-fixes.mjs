@@ -1,6 +1,5 @@
-// Reproduction checks for the three must-fix bugs from the independent audit, plus
-// the smaller notes. Each one drives the real UI the way the report describes and
-// saves a screenshot of the result, so the fix is shown and not claimed.
+// UI checks for three core scenarios and smaller cases. Each one drives the real UI and
+// saves a screenshot of the result, so the behavior is visible.
 //
 //   node tools/verify-fixes.mjs
 import fs from 'node:fs';

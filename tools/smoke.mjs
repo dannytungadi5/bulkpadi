@@ -1,6 +1,6 @@
-// Functional smoke test: drives the real UI in Chrome and asserts the promises the
-// app makes, including the ones the audit found broken (blank screen on auto-lock,
-// cross-tab overwrite, corrupt saved state, a cap that can never be met).
+// Functional smoke test: drives the real UI and checks its promises, including
+// previously broken cases (blank screen on auto-lock, cross-tab overwrite, corrupt
+// saved state, and a cap that can never be met).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
