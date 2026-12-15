@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.7
+
+The nav dock in landscape, from the review of 0.2.6.
+
+- the dock is solid now. At 96% opacity on a short landscape screen the board's price line
+  showed through it, which read as a mess over the numbers the demo is about.
+- the scroll area keeps 104px of padding at the bottom in landscape, so the last card can
+  always be brought fully above the dock. Scrolled to the bottom, the agent log ends 28px
+  above it.
+- the dock keeps its size, its 44px targets and its position: nothing else moved.
+
 ## 0.2.6
 
 The approved icon, and the three UX bugs the independent audit found.

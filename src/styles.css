@@ -241,10 +241,10 @@ a { color: inherit; }
   display: flex; align-items: stretch;
   max-width: 560px; margin: 0 auto 10px;
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  background: rgba(11, 46, 35, 0.96);
+  /* solid, not translucent: text used to show through the dock */
+  background: var(--forest-800);
   border: 1px solid var(--line-light);
   border-radius: 22px;
-  backdrop-filter: blur(14px);
   box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.9);
 }
 .tab {
@@ -845,7 +845,9 @@ body.sheet-open { overflow: hidden; }
   .tabbar { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); max-width: 420px; border-radius: 18px; }
   .tab { min-height: 44px; padding: 5px 4px; gap: 2px; font-size: 10px; }
   .tab-add-mark { width: 26px; height: 26px; font-size: 17px; }
-  .app-main { padding-bottom: 84px; }
+  /* dock is 8px off the bottom and about 58px tall: 104px of scroll padding
+     leaves room to bring the last card fully above it */
+  .app-main { padding-bottom: 104px; }
   .demo-note-bar { position: static; }
 }
 

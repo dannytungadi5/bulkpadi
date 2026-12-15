@@ -121,15 +121,45 @@ for (const lotName of ['Beans', 'Garri', 'Rice']) {
   await page.close();
 }
 
-// NOTE: the nav is on screen in landscape without scrolling.
+// NOTE: in landscape the dock is on screen, solid, and nothing is trapped under it.
 {
   const page = await open('#/app', { state: STATES.collecting(), width: 844, height: 390 });
-  const nav = await page.evaluate(() => {
+  const top = await page.evaluate(() => {
     const r = document.querySelector('.tabbar').getBoundingClientRect();
-    return { top: Math.round(r.top), bottom: Math.round(r.bottom), viewport: window.innerHeight, scrollY: window.scrollY };
+    const cs = getComputedStyle(document.querySelector('.tabbar'));
+    return {
+      top: Math.round(r.top),
+      bottom: Math.round(r.bottom),
+      viewport: window.innerHeight,
+      scrollY: window.scrollY,
+      bg: cs.backgroundColor,
+      blur: cs.backdropFilter,
+    };
   });
-  check('the nav is on screen in landscape without scrolling', nav.top >= 0 && nav.bottom <= nav.viewport, JSON.stringify(nav));
+  const opaque = /^rgb\(/.test(top.bg);
+  check('the landscape dock is on screen without scrolling', top.top >= 0 && top.bottom <= top.viewport, JSON.stringify({ top: top.top, bottom: top.bottom, viewport: top.viewport, scrollY: top.scrollY }));
+  check('the landscape dock is solid, not see-through', opaque && top.blur === 'none', `background ${top.bg}, backdrop-filter ${top.blur}`);
   await shot(page, '25-landscape-nav.png');
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await sleep(400);
+  const bottom = await page.evaluate(() => {
+    const dock = document.querySelector('.tabbar').getBoundingClientRect();
+    const main = document.querySelector('.app-main');
+    const last = main.lastElementChild.getBoundingClientRect();
+    return {
+      dockTop: Math.round(dock.top),
+      lastBottom: Math.round(last.bottom),
+      lastTag: main.lastElementChild.className,
+      atBottom: Math.round(window.scrollY + window.innerHeight) >= document.body.scrollHeight - 2,
+    };
+  });
+  check(
+    'the last content clears the dock when scrolled to the bottom',
+    bottom.atBottom && bottom.lastBottom <= bottom.dockTop,
+    `last .${bottom.lastTag} ends at ${bottom.lastBottom}, dock starts at ${bottom.dockTop}`,
+  );
+  await shot(page, '29-landscape-bottom.png');
   await page.close();
 }
 
