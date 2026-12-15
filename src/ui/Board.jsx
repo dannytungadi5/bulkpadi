@@ -26,7 +26,11 @@ function GateRow({ ok, label, detail }) {
 
 function HouseholdCard({ h, locked, onClick }) {
   return (
-    <button className={`house-card ${h.capOk ? '' : 'at-risk'}`} onClick={onClick} aria-label={`${h.name}, ${h.qty} bags, bill ${naira(h.bill)}`}>
+    <button
+      className={`house-card ${h.capOk ? '' : 'at-risk'}`}
+      onClick={onClick}
+      aria-label={`${h.name}, ${h.qty} bags, bill ${naira(h.bill)}, cap ${naira(h.capPerUnit)}${h.capOk ? ', cap respected' : ', cap broken'}`}
+    >
       <span className="avatar" style={{ '--hue': h.hue }} aria-hidden="true">
         {h.initials}
       </span>
@@ -59,13 +63,14 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
   const priceRef = useFlashOnChange(d.unitPrice);
 
   const capBlocked = d.capBreaches.length > 0;
+  const deepest = lot.tiers.reduce((low, tier) => (tier.price < low ? tier.price : low), lot.tiers[0].price);
   const gateTargetDetail = d.targetReached
     ? `${d.totalQty} of ${d.targetQty} bags in the lot`
     : `${d.totalQty} of ${d.targetQty} bags, ${d.shortfall} more needed`;
   const gateCapDetail = capBlocked
     ? d.capBreaches.map((b) => `${b.name} caps at ${naira(b.cap)}`).join(', ') + ` — lot is at ${naira(d.unitPrice)}`
     : d.households.length === 0
-      ? 'No household has set a cap yet'
+      ? 'No orders yet, so no cap is at risk'
       : `All ${d.households.length} households accept ${naira(d.unitPrice)} a bag`;
 
   return (
@@ -75,19 +80,18 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
           <div className="board-head">
             <div>
               <p className="eyebrow">Lot board</p>
-              <h2 className="board-title">
+              <h1 className="board-title">
                 {lot.name} <span>{lot.detail}</span>
-              </h2>
+              </h1>
             </div>
             <StatusPill d={d} />
           </div>
 
-          <div className="lot-switch" role="tablist" aria-label="Demo lots">
+          <div className="lot-switch" role="group" aria-label="Demo lots">
             {Object.values(state.lots).map((l) => (
               <button
                 key={l.id}
-                role="tab"
-                aria-selected={l.id === lot.id}
+                aria-pressed={l.id === lot.id}
                 className={`lot-chip ${l.id === lot.id ? 'on' : ''}`}
                 onClick={() => select(l.id)}
               >
@@ -124,7 +128,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
           <div className="ladder-wrap">
             <p className="eyebrow">Price steps</p>
             <PriceLadder tiers={lot.tiers} qty={d.totalQty} unitPrice={d.unitPrice} locked={d.locked} />
-            {!d.locked && d.next && (
+            {!d.locked && d.next && d.next.price < d.unitPrice && (
               <p className="nudge">
                 <b>{d.bagsToNextTier}</b> more {d.bagsToNextTier === 1 ? 'bag' : 'bags'} drops every bag to{' '}
                 <b>{naira(d.next.price)}</b>
@@ -135,7 +139,17 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
             )}
           </div>
 
-          <p className="board-source">{lot.retailSource} · wholesale steps are illustrative, not a supplier quote.</p>
+          <div className="board-source">
+            <p>
+              Retail benchmark {naira(lot.retailUnitPrice)} a bag, from public Nigerian market reporting, Nov–Dec 2026.
+              The source median for the same bag is {naira(lot.retailMedian)}.
+            </p>
+            <p>
+              Savings are measured against the {naira(lot.retailUnitPrice)} benchmark. At the deepest price step of
+              this lot, the same bag is about <b>{pct(1 - deepest / lot.retailMedian)}</b> cheaper than the{' '}
+              {naira(lot.retailMedian)} median. Wholesale steps are illustrative, not a supplier quote.
+            </p>
+          </div>
         </section>
 
         <section className="card gate-card">
@@ -231,8 +245,13 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
                 {d.householdCount} in · {d.totalQty} {d.totalQty === 1 ? 'bag' : 'bags'}
               </h3>
             </div>
-            <button className="btn btn-gold btn-sm" onClick={onAddOrder}>
-              + Add order
+            <button
+              className="btn btn-gold btn-sm"
+              onClick={onAddOrder}
+              disabled={d.locked}
+              aria-label={d.locked ? 'Lot is locked, no more orders' : 'Add an order'}
+            >
+              {d.locked ? 'Lot locked' : '+ Add order'}
             </button>
           </div>
 

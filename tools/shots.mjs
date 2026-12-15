@@ -166,6 +166,21 @@ async function main() {
       });
     },
   });
+  await shoot('08b-cap-error', {
+    state: stateFor('mid'),
+    act: async (page) => {
+      await page.evaluate(() => {
+        [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '+ Add order')?.click();
+      });
+      await new Promise((r) => setTimeout(r, 350));
+      await page.evaluate(() => {
+        const input = document.querySelector('.sheet .cap-input input');
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        setter.call(input, '30000');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    },
+  });
   await shoot('09-board-desktop', { state: stateFor('mid'), width: 1280, height: 900 });
   await shoot('10-board-landscape', { state: stateFor('mid'), width: 844, height: 390 });
   await shoot('11-landing-desktop', { hash: '#/', state: stateFor('empty'), width: 1280, height: 900, full: true });

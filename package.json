@@ -1,13 +1,13 @@
 {
   "name": "bulkpadi",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5180",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5181",
-    "test": "node --test src/engine/*.test.js"
+    "test": "node --test src/engine/*.test.js src/state/*.test.js"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -17,5 +17,8 @@
     "@vitejs/plugin-react": "^4.3.4",
     "puppeteer-core": "^26.1.0",
     "vite": "^5.4.11"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

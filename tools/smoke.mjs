@@ -1,5 +1,6 @@
-// Functional smoke test: drives the real UI in Chrome and asserts the engine's
-// promises hold in the browser, not just in unit tests.
+// Functional smoke test: drives the real UI in Chrome and asserts the promises the
+// app makes, including the ones the audit found broken (blank screen on auto-lock,
+// cross-tab overwrite, corrupt saved state, a cap that can never be met).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +12,7 @@ const dist = path.join(here, '..', 'dist');
 const outDir = process.env.SHOT_DIR || path.join(here, '..', 'shots');
 fs.mkdirSync(outDir, { recursive: true });
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(req.url.split('?')[0]);
   let file = path.join(dist, urlPath === '/' ? 'index.html' : urlPath);
@@ -25,12 +26,7 @@ const check = (name, pass, extra = '') => {
   results.push({ name, pass, extra });
   console.log(`${pass ? 'PASS' : 'FAIL'} ${name}${extra ? ` — ${extra}` : ''}`);
 };
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function state(page) {
-  return page.evaluate(() => JSON.parse(window.localStorage.getItem('bulkpadi.state.v1')));
-}
 
 async function main() {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -42,93 +38,137 @@ async function main() {
     headless: 'new',
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
   });
-  const page = await browser.newPage();
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const page = await browser.newPage();
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  const state = () => page.evaluate(() => JSON.parse(window.localStorage.getItem('bulkpadi.state.v1')));
+  const clickText = (text) => page.evaluate((t) => {
+    const el = [...document.querySelectorAll('button')].find((b) => b.textContent.trim().includes(t));
+    if (!el) throw new Error(`no button with text ${t}`);
+    el.click();
+  }, text);
+  const renders = () => page.evaluate(() => Boolean(document.querySelector('.board-card')) && document.body.innerText.length > 200);
 
   await page.goto(`${base}/#/app`, { waitUntil: 'networkidle0' });
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'networkidle0' });
   await page.evaluate(() => document.fonts.ready);
 
-  // 1. manual order through the sheet
-  await page.evaluate(() => {
-    [...document.querySelectorAll('.tab')].find((b) => b.textContent.includes('Order'))?.click();
-  });
-  await sleep(400);
-  const sheetOpen = await page.$('.sheet');
-  check('order sheet opens', Boolean(sheetOpen));
-  await page.evaluate(() => {
-    const add = [...document.querySelectorAll('.sheet button')].find((b) => b.textContent.startsWith('Add 1 bag'));
-    add?.click();
-  });
-  await sleep(400);
-  let s = await state(page);
-  check('order recorded through the UI', s.lots.rice.members.find((m) => m.id === 'amaka').qty === 1);
+  // 1. an order through the sheet
+  await clickText('Order');
+  await sleep(350);
+  check('order sheet opens', Boolean(await page.$('.sheet')));
+  const focusedInside = await page.evaluate(() => document.querySelector('.sheet')?.contains(document.activeElement));
+  check('focus moves into the sheet', focusedInside);
+  await clickText('Add 1 bag');
+  await sleep(350);
+  check('order recorded through the UI', (await state()).lots.rice.members.find((m) => m.id === 'amaka').qty === 1);
 
-  // 2. run the scripted demo end to end
+  // 2. a cap under the deepest price is refused with a reason
+  await clickText('+ Add order');
+  await sleep(300);
   await page.evaluate(() => {
-    [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Run demo')?.click();
+    const input = document.querySelector('.sheet .cap-input input');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(input, '30000');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  await sleep(250);
+  const capMsg = await page.evaluate(() => document.querySelector('.sheet .field-error')?.textContent || '');
+  const submitDisabled = await page.evaluate(() => document.querySelector('.sheet .btn-primary')?.disabled);
+  check('cap under the floor is explained, not accepted', /below the lowest price/i.test(capMsg) && submitDisabled === true, capMsg.slice(0, 70));
+
+  // 3. clearing the cap field does not silently save ₦1
+  await page.evaluate(() => {
+    const input = document.querySelector('.sheet .cap-input input');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(input, '');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await sleep(200);
+  const emptyMsg = await page.evaluate(() => document.querySelector('.sheet .field-error')?.textContent || '');
+  check('an empty cap field is refused', /Enter a price cap/i.test(emptyMsg), emptyMsg);
+  await page.keyboard.press('Escape');
+  await sleep(200);
+
+  // 4. the auto-lock toggle no longer blanks the app (K1)
+  await page.evaluate(() => document.querySelector('.auto-lock input')?.click());
+  await sleep(350);
+  check('auto-lock toggle keeps the app on screen', await renders());
+  await page.evaluate(() => document.querySelector('.auto-lock input')?.click());
+  await sleep(250);
+
+  // 5. a saved state with the wrong shape does not blank the app (T2)
+  await page.evaluate(() => window.localStorage.setItem('bulkpadi.state.v1', '{"lots":{"rice":{"members":"oops"}},"activeLotId":"rice"}'));
+  await page.reload({ waitUntil: 'networkidle0' });
+  await sleep(400);
+  check('corrupt saved data falls back to a clean lot', await renders());
+  const recoveredNotice = await page.evaluate(() => document.querySelector('.toast')?.textContent || '');
+  check('and the user is told', /started fresh|could not be read/i.test(recoveredNotice), recoveredNotice.slice(0, 60));
+
+  // 6. two tabs do not silently overwrite each other (T1)
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle0' });
+  const second = await browser.newPage();
+  await second.setViewport({ width: 390, height: 844 });
+  await second.goto(`${base}/#/app`, { waitUntil: 'networkidle0' });
+  await sleep(300);
+  await clickText('Order');
+  await sleep(250);
+  await clickText('Add 1 bag');
+  await sleep(600);
+  const secondSeesIt = await second.evaluate(() => document.body.innerText.includes('1 in · 1/8 bags'));
+  check('a second tab picks up the order from the first', secondSeesIt);
+  await second.close();
+
+  // 7. the scripted demo fills and locks the lot
+  await page.reload({ waitUntil: 'networkidle0' });
+  await sleep(300);
+  await clickText('Run demo');
   let locked = false;
-  let midShot = false;
   for (let i = 0; i < 40; i += 1) {
     await sleep(500);
-    s = await state(page);
-    const lot = s.lots.rice;
-    if (!midShot && lot.members.reduce((n, m) => n + (m.status === 'cancelled' ? 0 : m.qty), 0) === 8 && !lot.lock) {
-      await page.screenshot({ path: path.join(outDir, '12-demo-mid-run.png') });
-      midShot = true;
-    }
-    if (lot.lock) { locked = true; break; }
+    const s = await state();
+    if (s?.lots?.rice?.lock) { locked = true; break; }
   }
-  s = await state(page);
-  const lot = s.lots.rice;
+  const lot = (await state()).lots.rice;
   check('demo fills and locks the lot', locked, `${lot.lock?.qty} bags at ₦${lot.lock?.unitPrice}`);
-  check('bills issued to 5 households', lot.bills.length === 5, `${lot.bills.length} bills`);
-  check('bill total equals lot total', lot.bills.reduce((a, b) => a + b.amount, 0) === lot.lock.total, `₦${lot.lock.total}`);
+  check('bills issued to 5 households', lot.bills.length === 5);
+  check('bill total equals lot total', lot.bills.reduce((a, b) => a + b.amount, 0) === lot.lock.total);
   await page.screenshot({ path: path.join(outDir, '13-demo-locked.png') });
 
-  // 3. demo checkout through the UI
-  await page.evaluate(() => {
-    [...document.querySelectorAll('.tab')].find((b) => b.textContent.includes('Bills'))?.click();
-  });
+  // 8. after the lock the order controls are closed (S5)
+  const addDisabled = await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Lot locked'))?.disabled);
+  const navDisabled = await page.evaluate(() => document.querySelector('.tab-add')?.disabled);
+  check('add-order is closed after the lock', addDisabled === true && navDisabled === true);
+
+  // 9. the demo checkout records a payment
+  await clickText('Bills');
   await sleep(400);
   await page.evaluate(() => document.querySelector('.bill-row.unpaid .btn-gold')?.click());
   await sleep(400);
-  await page.evaluate(() => {
-    [...document.querySelectorAll('.sheet button')].find((b) => b.textContent.startsWith('Pay ₦'))?.click();
-  });
+  await clickText('Pay ₦');
   await sleep(1800);
-  s = await state(page);
-  const paid = s.lots.rice.bills.filter((b) => b.status === 'paid');
+  const paid = (await state()).lots.rice.bills.filter((b) => b.status === 'paid');
   check('checkout records a payment', paid.length === 1, paid[0]?.reference);
-  await page.screenshot({ path: path.join(outDir, '14-paid.png') });
-  await page.evaluate(() => {
-    [...document.querySelectorAll('.sheet button')].find((b) => b.textContent.trim() === 'Done')?.click();
-  });
+  await clickText('Done');
+  await sleep(200);
 
-  // 4. cancel before lock is free; after lock it is refused
-  await page.evaluate(() => {
-    [...document.querySelectorAll('.tab')].find((b) => b.textContent.includes('Lot board'))?.click();
+  // 10. the announcement region exists and carries the lock (S2)
+  const live = await page.evaluate(() => {
+    const el = document.querySelector('[aria-live="polite"]');
+    return el ? { exists: true, text: el.textContent } : { exists: false, text: '' };
   });
-  await sleep(300);
-  await page.evaluate(() => {
-    const card = document.querySelector('.house-card');
-    card?.click();
-  });
-  await sleep(400);
-  const cancelVisible = await page.evaluate(() => document.body.innerText.includes('Cancel this household'));
-  check('cancel is not offered after lock', !cancelVisible);
-  await page.evaluate(() => document.querySelector('.sheet .icon-btn')?.click());
+  check('screen readers get a live status region', live.exists && live.text.length > 0, live.text.slice(0, 70));
 
-  // 5. reload keeps state
+  // 11. state survives a reload
   await page.reload({ waitUntil: 'networkidle0' });
   await sleep(400);
-  s = await state(page);
-  check('state survives a reload', Boolean(s.lots.rice.lock) && s.lots.rice.bills.length === 5);
+  const afterReload = await state();
+  check('state survives a reload', Boolean(afterReload.lots.rice.lock) && afterReload.lots.rice.bills.length === 5);
 
   check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 

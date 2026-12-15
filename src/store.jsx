@@ -1,9 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
-import { LOTS, DEMO_SCRIPT } from './engine/seed.js';
-import { computeLot, reduceLot, resetLot } from './engine/lot.js';
+import { DEMO_SCRIPT } from './engine/seed.js';
+import { computeLot } from './engine/lot.js';
+import { STORAGE_KEY, buildInitial, parseStored, reduce, serialize } from './state/store-core.js';
 
-const STORAGE_KEY = 'bulkpadi.state.v1';
-const clone = (value) => JSON.parse(JSON.stringify(value));
 const nowISO = () => new Date().toISOString();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -15,88 +14,63 @@ export function useApp() {
   return value;
 }
 
-function buildInitial() {
-  const lots = {};
-  for (const lot of LOTS) lots[lot.id] = resetLot(clone(lot));
-  return { lots, activeLotId: 'rice', tab: 'board', notice: null, demoNote: null, running: false };
-}
-
 function load() {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return buildInitial();
-    const saved = JSON.parse(raw);
-    if (!saved || !saved.lots) return buildInitial();
-    const lots = {};
-    for (const lot of LOTS) {
-      const base = resetLot(clone(lot));
-      const prior = saved.lots[lot.id];
-      lots[lot.id] = prior ? { ...base, ...prior, members: prior.members || base.members } : base;
-    }
-    return { ...buildInitial(), lots, activeLotId: saved.activeLotId || 'rice' };
+    const { state, recovered } = parseStored(window.localStorage.getItem(STORAGE_KEY));
+    if (!recovered) return state;
+    return {
+      ...state,
+      notice: {
+        id: `${Date.now()}-rec`,
+        tone: 'warn',
+        text: 'Saved demo data could not be read, so the lot started fresh.',
+      },
+    };
   } catch {
     return buildInitial();
   }
 }
 
-function reducer(state, action) {
-  switch (action.type) {
-    case 'act': {
-      const lotId = action.lotId || state.activeLotId;
-      const lot = state.lots[lotId];
-      if (!lot) return state;
-      const result = reduceLot(lot, action.action, action.at || nowISO());
-      if (result.error) {
-        return { ...state, notice: { id: `${Date.now()}-${Math.random()}`, tone: 'warn', text: result.error } };
-      }
-      return { ...state, lots: { ...state.lots, [lotId]: result.lot }, notice: null };
-    }
-    case 'select':
-      return { ...state, activeLotId: action.lotId };
-    case 'tab':
-      return { ...state, tab: action.tab };
-    case 'reset': {
-      const lot = state.lots[action.lotId];
-      if (!lot) return state;
-      return {
-        ...state,
-        lots: { ...state.lots, [action.lotId]: resetLot(lot) },
-        notice: { id: `${Date.now()}-r`, tone: 'info', text: 'Demo lot reset. Nothing owed, nothing locked.' },
-        demoNote: null,
-      };
-    }
-    case 'notice':
-      return { ...state, notice: action.notice };
-    case 'clearNotice':
-      return { ...state, notice: null };
-    case 'demoNote':
-      return { ...state, demoNote: action.text };
-    case 'running':
-      return { ...state, running: action.value };
-    default:
-      return state;
-  }
-}
-
 export function AppProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, undefined, load);
+  const [state, dispatch] = useReducer(reduce, undefined, load);
   const timers = useRef([]);
   const cancelled = useRef(false);
+  const lastWritten = useRef(null);
 
+  // Persist, and remember what this tab wrote so the storage listener can tell
+  // its own writes apart from another tab's.
   useEffect(() => {
     try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ lots: state.lots, activeLotId: state.activeLotId }),
-      );
+      const payload = serialize(state);
+      if (payload === lastWritten.current) return;
+      lastWritten.current = payload;
+      window.localStorage.setItem(STORAGE_KEY, payload);
     } catch {
-      /* private mode: the demo still runs, it just will not survive a reload */
+      /* private mode or a full quota: the demo still runs, it just will not persist */
     }
-  }, [state.lots, state.activeLotId]);
+  }, [state]);
+
+  // T1: another tab changed the lot. Reload it here instead of silently
+  // overwriting each other, and say so.
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key !== STORAGE_KEY) return;
+      if (!event.newValue || event.newValue === lastWritten.current) return;
+      try {
+        const payload = JSON.parse(event.newValue);
+        lastWritten.current = event.newValue;
+        dispatch({ type: 'hydrate', payload });
+      } catch {
+        dispatch({ type: 'hydrate', payload: null, text: 'Another tab saved data this tab could not read, so it started fresh.' });
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     if (!state.notice) return undefined;
-    const t = setTimeout(() => dispatch({ type: 'clearNotice' }), 4200);
+    const t = setTimeout(() => dispatch({ type: 'clearNotice' }), 5000);
     return () => clearTimeout(t);
   }, [state.notice]);
 
@@ -136,7 +110,12 @@ export function AppProvider({ children }) {
       await sleep(1750);
       if (cancelled.current) break;
     }
-    dispatch({ type: 'demoNote', text: 'Lot locked and bills split. Switch to Bills to watch the payment column move.' });
+    if (!cancelled.current) {
+      dispatch({
+        type: 'demoNote',
+        text: 'That is the whole loop: orders, a price break, a cap the gate refused to cross, the lock, then bills.',
+      });
+    }
     dispatch({ type: 'running', value: false });
   }, []);
 

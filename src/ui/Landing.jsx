@@ -71,7 +71,7 @@ export default function Landing({ onEnter }) {
               →
             </span>
             <div>
-              <span className="hero-num-label">Ten households together</span>
+              <span className="hero-num-label">Ten bags together</span>
               <span className="hero-num now">{naira(best)}</span>
             </div>
           </div>
@@ -91,7 +91,9 @@ export default function Landing({ onEnter }) {
             </span>
           </div>
           <p className="hero-board-foot">
-            {pct(1 - best / retail)} off retail per bag · {naira((retail - best) * 10)} kept by a ten-bag lot
+            {pct(1 - best / retail)} off the {naira(retail)} retail benchmark · {naira((retail - best) * 10)} kept by a
+            ten-bag lot. Against the {naira(lot.retailMedian)} source median the same lot is about{' '}
+            {pct(1 - best / lot.retailMedian)} cheaper.
           </p>
         </div>
       </section>
@@ -171,6 +173,11 @@ export default function Landing({ onEnter }) {
             <li>Lot engine: orders, tiered price per bag, cancellations before lock, split bills, payment status.</li>
             <li>A working checkout that records payment state in the app.</li>
             <li>An agent log and a group feed driven by the same events.</li>
+            <li>
+              Savings are always measured against the {naira(retail)} retail benchmark, and the page says so. Against
+              the {naira(lot.retailMedian)} median of the same public price data the lot is about{' '}
+              {pct(1 - best / lot.retailMedian)} cheaper, and that number is shown too.
+            </li>
           </ul>
         </div>
         <div className="honest-col sim">

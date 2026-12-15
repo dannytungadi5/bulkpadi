@@ -41,6 +41,14 @@ supplier, split the bill and chase the people who have not paid.
 The header has a **Run demo** button that plays those seven beats against the real
 engine, and three lots (rice, beans, garri) so the board can be driven by hand too.
 
+### Savings, stated plainly
+
+Every saving in the app is measured against the retail benchmark shown on the board:
+₦62,000 for a 50 kg bag of rice in the demo lot. At the deepest price step that is 15%
+off. The median for the same bag in the public price data behind that benchmark is
+₦58,000, and against that median the same lot is about 9.5% cheaper. Both numbers are on
+the board and on the landing page; neither is inflated to look better.
+
 ## Stack
 
 - React 18 + Vite, plain JavaScript, no UI framework.
@@ -53,12 +61,17 @@ engine, and three lots (rice, beans, garri) so the board can be driven by hand t
 
 ```
 npm install
-npm run dev      # local dev server
-npm run build    # static build in dist/
-npm test         # lot engine unit tests (node:test)
-node tools/smoke.mjs   # browser smoke test against a real Chrome (needs npm run build first)
+npm run dev            # local dev server
+npm run build          # static build in dist/
+npm test               # engine + app-state tests (node:test, Node 18+)
+node tools/smoke.mjs   # 17 browser checks in real Chrome (run npm run build first)
 node tools/shots.mjs   # screenshot harness for the views in this README
+node tools/make-og.mjs # regenerates public/og.png, the 1200x630 share card
 ```
+
+The browser checks cover the things that used to break: the auto-lock toggle, a second
+tab changing the same lot, a saved state with the wrong shape, a cap that can never be
+met, focus moving into a dialog, and the order controls closing after the lot locks.
 
 ## What is real, and what is simulated
 
@@ -114,6 +127,8 @@ The bulk steps in each lot are illustrative discounts applied to those benchmark
 ```
 src/engine/lot.js       pure lot engine (tiers, caps, lock gate, bills, payments)
 src/engine/lot.test.js  unit tests for the engine rules
+src/state/store-core.js app state reducer, saved-state validation, no React inside
+src/state/store-core.test.js  tests for the reducer and for corrupt saved data
 src/engine/seed.js      demo lots, fictional households, price steps, scripted beats
 src/store.jsx           React state, localStorage persistence, demo runner
 src/ui/                 board, bills, group feed, sheets, landing page

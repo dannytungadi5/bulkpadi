@@ -54,13 +54,6 @@ export function StatusPill({ d }) {
       </span>
     );
   }
-  if (d.totalQty === 0) {
-    return (
-      <span className="pill pill-open">
-        <Dot /> Collecting
-      </span>
-    );
-  }
   return (
     <span className="pill pill-open">
       <Dot /> Collecting
@@ -92,7 +85,14 @@ export function BagProgress({ d }) {
           {d.shortfall === 0 ? 'Target full' : `${d.shortfall} to fill`}
         </span>
       </div>
-      <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={d.targetQty} aria-valuenow={d.totalQty} aria-label="Bags collected toward the lot target">
+      <div
+        className="bar"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={d.targetQty}
+        aria-valuenow={Math.min(d.totalQty, d.targetQty)}
+        aria-label="Bags collected toward the lot target"
+      >
         <span className="bar-fill" style={{ width: `${Math.max(2, d.progress * 100)}%` }} />
       </div>
     </div>
@@ -129,17 +129,50 @@ export function useFlashOnChange(value) {
   return ref;
 }
 
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+
 export function Sheet({ open, onClose, title, kicker, children, wide = false }) {
+  const sheetRef = useRef(null);
+  const returnFocus = useRef(null);
+
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+    returnFocus.current = document.activeElement;
+    const node = sheetRef.current;
+    const items = node ? [...node.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null) : [];
+    (items[0] || node)?.focus?.();
+
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !node) return;
+      const list = [...node.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+      if (list.length === 0) {
+        event.preventDefault();
+        node.focus();
+        return;
+      }
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === node)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     document.addEventListener('keydown', onKey);
     document.body.classList.add('sheet-open');
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.classList.remove('sheet-open');
+      const back = returnFocus.current;
+      if (back && typeof back.focus === 'function') back.focus();
     };
   }, [open, onClose]);
 
@@ -151,6 +184,8 @@ export function Sheet({ open, onClose, title, kicker, children, wide = false }) 
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        ref={sheetRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sheet-grip" aria-hidden="true" />
@@ -167,6 +202,15 @@ export function Sheet({ open, onClose, title, kicker, children, wide = false }) 
         </header>
         <div className="sheet-body">{children}</div>
       </div>
+    </div>
+  );
+}
+
+// Announces price moves, the lock and payment changes to screen readers.
+export function Announcer({ message }) {
+  return (
+    <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {message}
     </div>
   );
 }

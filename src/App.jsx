@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppProvider, useApp } from './store.jsx';
-import { Logo, naira } from './ui/bits.jsx';
+import { Announcer, Logo, naira } from './ui/bits.jsx';
 import Board from './ui/Board.jsx';
 import Bills from './ui/Bills.jsx';
 import GroupFeed from './ui/GroupFeed.jsx';
@@ -56,6 +56,27 @@ function Shell() {
   const [addOpen, setAddOpen] = useState(false);
   const [memberId, setMemberId] = useState(null);
   const [payId, setPayId] = useState(null);
+  const [announcement, setAnnouncement] = useState('');
+  const seen = useRef({ price: d.unitPrice, qty: d.totalQty, locked: d.locked, paid: d.paidCount });
+
+  // S2: announce the things that change money or the lock, for screen readers.
+  useEffect(() => {
+    const before = seen.current;
+    const said = [];
+    if (d.totalQty !== before.qty) said.push(`${d.totalQty} of ${d.targetQty} bags in the lot.`);
+    if (d.unitPrice !== before.price) said.push(`Price is now ${naira(d.unitPrice)} per bag.`);
+    if (d.locked && !before.locked) {
+      said.push(`Lot locked at ${naira(d.unitPrice)} a bag. ${lot.bills.length} bills issued.`);
+    }
+    if (d.paidCount !== before.paid) {
+      said.push(`${d.paidCount} of ${lot.bills.length} households have paid.`);
+    }
+    if (d.capBreaches.length > 0) {
+      said.push(`Cap blocking the lock: ${d.capBreaches.map((b) => b.name).join(', ')}.`);
+    }
+    if (said.length > 0) setAnnouncement(said.join(' '));
+    seen.current = { price: d.unitPrice, qty: d.totalQty, locked: d.locked, paid: d.paidCount };
+  }, [d, lot]);
 
   useEffect(() => {
     if (route === 'app') window.scrollTo({ top: 0 });
@@ -118,17 +139,24 @@ function Shell() {
             <span>{tab.label}</span>
           </button>
         ))}
-        <button className="tab tab-add" onClick={() => setAddOpen(true)}>
+        <button
+          className="tab tab-add"
+          onClick={() => setAddOpen(true)}
+          disabled={d.locked}
+          aria-label={d.locked ? 'Lot is locked, no more orders' : 'Add an order'}
+        >
           <span className="tab-add-mark" aria-hidden="true">
             +
           </span>
-          <span>Order</span>
+          <span>{d.locked ? 'Locked' : 'Order'}</span>
         </button>
       </nav>
 
       <AddOrderSheet open={addOpen} onClose={() => setAddOpen(false)} />
       {memberId && <MemberSheet memberId={memberId} onClose={() => setMemberId(null)} onPay={(id) => { setMemberId(null); setPayId(id); }} />}
       {payId && <CheckoutSheet memberId={payId} onClose={() => setPayId(null)} />}
+
+      <Announcer message={announcement} />
 
       {state.notice && (
         <div className={`toast ${state.notice.tone}`} role="status">

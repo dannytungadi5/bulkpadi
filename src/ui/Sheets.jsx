@@ -1,28 +1,76 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../store.jsx';
 import { Sheet, naira } from './bits.jsx';
+import { deepestPrice } from '../engine/lot.js';
+
+function capProblem(raw, floor) {
+  const trimmed = String(raw).trim();
+  const value = Number(trimmed);
+  if (trimmed === '' || !Number.isFinite(value) || value <= 0) {
+    return { error: 'Enter a price cap in naira.', value: null };
+  }
+  if (value < floor) {
+    return {
+      error: `That cap is below the lowest price this lot can reach. Raise it to ${naira(floor)} or more.`,
+      value,
+    };
+  }
+  return { error: null, value };
+}
+
+function CapField({ raw, setRaw, floor, name }) {
+  const { error } = capProblem(raw, floor);
+  return (
+    <label className="field">
+      <span className="field-label">Price cap per bag</span>
+      <div className={`cap-input ${error ? 'has-error' : ''}`}>
+        <span aria-hidden="true">₦</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={raw}
+          aria-invalid={Boolean(error)}
+          aria-describedby="cap-help"
+          onChange={(e) => setRaw(e.target.value.replace(/[^\d]/g, ''))}
+        />
+      </div>
+      <span className="field-hint" id="cap-help">
+        {name} will not be part of a locked lot priced above this. The lowest price this lot can reach is{' '}
+        {naira(floor)} a bag.
+      </span>
+      {error && (
+        <span className="field-error" role="alert">
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}
 
 export function AddOrderSheet({ open, onClose, presetMemberId }) {
   const { lot, derived: d, act } = useApp();
   const roster = useMemo(() => lot.members, [lot.members]);
+  const floor = useMemo(() => deepestPrice(lot.tiers), [lot.tiers]);
   const [memberId, setMemberId] = useState(presetMemberId || 'amaka');
   const [bags, setBags] = useState(1);
-  const [cap, setCap] = useState(roster[0]?.capPerUnit || 0);
+  const [capRaw, setCapRaw] = useState('');
 
   useEffect(() => {
     if (!open) return;
     const member = roster.find((m) => m.id === (presetMemberId || memberId)) || roster[0];
     setMemberId(member.id);
     setBags(member.qty > 0 ? member.qty : 1);
-    setCap(member.capPerUnit);
+    setCapRaw(String(member.capPerUnit));
   }, [open, presetMemberId, roster]);
 
   const member = roster.find((m) => m.id === memberId) || roster[0];
+  const { error: capError, value: cap } = capProblem(capRaw, floor);
   const bill = bags * d.unitPrice;
   const savings = bags * (d.retailUnitPrice - d.unitPrice);
-  const capTooLow = cap > 0 && cap < d.unitPrice;
 
   function submit() {
+    if (capError) return;
     act({ type: 'order', memberId, qty: bags, capPerUnit: cap });
     onClose();
   }
@@ -44,7 +92,7 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
               onClick={() => {
                 setMemberId(m.id);
                 setBags(m.qty > 0 ? m.qty : 1);
-                setCap(m.capPerUnit);
+                setCapRaw(String(m.capPerUnit));
               }}
             >
               {m.name}
@@ -60,30 +108,16 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
           <button onClick={() => setBags((b) => Math.max(1, b - 1))} aria-label="One bag fewer">
             −
           </button>
-          <span className="stepper-value">{bags}</span>
+          <span className="stepper-value" aria-live="off">
+            {bags}
+          </span>
           <button onClick={() => setBags((b) => Math.min(4, b + 1))} aria-label="One bag more">
             +
           </button>
         </div>
       </div>
 
-      <label className="field">
-        <span className="field-label">Price cap per bag</span>
-        <div className="cap-input">
-          <span>₦</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            step="500"
-            min="1000"
-            value={cap}
-            onChange={(e) => setCap(Math.max(0, Number(e.target.value) || 0))}
-          />
-        </div>
-        <span className="field-hint">
-          {member.name} will not be part of a locked lot priced above {naira(cap)} a bag.
-        </span>
-      </label>
+      <CapField raw={capRaw} setRaw={setCapRaw} floor={floor} name={member.name} />
 
       <div className="preview">
         <div>
@@ -96,14 +130,7 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
         </div>
       </div>
 
-      {capTooLow && (
-        <p className="warn">
-          That cap sits under the current {naira(d.unitPrice)} a bag. The order still counts toward the lot, but the lot
-          cannot lock until the price steps down to {naira(cap)} or below.
-        </p>
-      )}
-
-      <button className="btn btn-primary btn-block" onClick={submit}>
+      <button className="btn btn-primary btn-block" onClick={submit} disabled={Boolean(capError)}>
         Add {bags} {bags === 1 ? 'bag' : 'bags'} for {member.name}
       </button>
     </Sheet>
@@ -112,21 +139,23 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
 
 export function MemberSheet({ memberId, onClose, onPay }) {
   const { lot, derived: d, act } = useApp();
+  const floor = useMemo(() => deepestPrice(lot.tiers), [lot.tiers]);
   const member = lot.members.find((m) => m.id === memberId);
   const live = d.households.find((h) => h.id === memberId);
   const bill = lot.bills.find((b) => b.memberId === memberId);
   const [bags, setBags] = useState(member?.qty || 1);
-  const [cap, setCap] = useState(member?.capPerUnit || 0);
+  const [capRaw, setCapRaw] = useState(String(member?.capPerUnit ?? ''));
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   useEffect(() => {
     setBags(member?.qty || 1);
-    setCap(member?.capPerUnit || 0);
+    setCapRaw(String(member?.capPerUnit ?? ''));
     setConfirmCancel(false);
   }, [memberId, member?.qty, member?.capPerUnit]);
 
   if (!member) return null;
   const locked = Boolean(lot.lock);
+  const { error: capError, value: cap } = capProblem(capRaw, floor);
 
   return (
     <Sheet open onClose={onClose} kicker="Household" title={member.name}>
@@ -171,19 +200,9 @@ export function MemberSheet({ memberId, onClose, onPay }) {
               </button>
             </div>
           </div>
-          <label className="field">
-            <span className="field-label">Price cap per bag</span>
-            <div className="cap-input">
-              <span>₦</span>
-              <input
-                type="number"
-                inputMode="numeric"
-                step="500"
-                value={cap}
-                onChange={(e) => setCap(Math.max(0, Number(e.target.value) || 0))}
-              />
-            </div>
-          </label>
+
+          <CapField raw={capRaw} setRaw={setCapRaw} floor={floor} name={member.name} />
+
           <div className="preview">
             <div>
               <span>Bill now</span>
@@ -194,9 +213,12 @@ export function MemberSheet({ memberId, onClose, onPay }) {
               <b className="good">{live ? naira(live.savings) : naira(bags * (d.retailUnitPrice - d.unitPrice))}</b>
             </div>
           </div>
+
           <button
             className="btn btn-primary btn-block"
+            disabled={Boolean(capError)}
             onClick={() => {
+              if (capError) return;
               act({ type: 'order', memberId: member.id, qty: bags, capPerUnit: cap });
               onClose();
             }}
@@ -207,14 +229,16 @@ export function MemberSheet({ memberId, onClose, onPay }) {
           {member.qty > 0 && (
             <div className="danger-zone">
               {!confirmCancel ? (
-                <button className="link-btn danger" onClick={() => setConfirmCancel(true)}>
+                <button className="btn btn-ghost btn-sm btn-block" onClick={() => setConfirmCancel(true)}>
                   Cancel this household's order
                 </button>
               ) : (
                 <div className="confirm-card">
                   <p>
-                    <b>Cancel {member.name}'s {member.qty} {member.qty === 1 ? 'bag' : 'bags'}?</b> The lot gets smaller
-                    and the price per bag can go back up. Cancelling is free until the lot locks.
+                    <b>
+                      Cancel {member.name}'s {member.qty} {member.qty === 1 ? 'bag' : 'bags'}?
+                    </b>{' '}
+                    The lot gets smaller and the price per bag can go back up. Cancelling is free until the lot locks.
                   </p>
                   <div className="confirm-actions">
                     <button
@@ -304,11 +328,11 @@ export function CheckoutSheet({ memberId, onClose }) {
           </div>
 
           <div className="method-grid">
-            <button className={`method ${method === 'transfer' ? 'on' : ''}`} onClick={() => setMethod('transfer')}>
+            <button className={`method ${method === 'transfer' ? 'on' : ''}`} onClick={() => setMethod('transfer')} aria-pressed={method === 'transfer'}>
               <b>Bank transfer</b>
               <small>Send to the supplier's account</small>
             </button>
-            <button className={`method ${method === 'card' ? 'on' : ''}`} onClick={() => setMethod('card')}>
+            <button className={`method ${method === 'card' ? 'on' : ''}`} onClick={() => setMethod('card')} aria-pressed={method === 'card'}>
               <b>Card</b>
               <small>Pay from a debit card</small>
             </button>

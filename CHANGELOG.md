@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.0
+
+Audit fixes, no new features.
+
+- Fixed a blank screen: the auto-lock toggle returned a bare lot instead of `{ lot }`,
+  so the store saved `undefined`. The reducer now refuses a malformed result and there
+  are tests that go through the store, not just the engine.
+- A second tab no longer overwrites the first: the app listens for `storage` and reloads
+  the lot with a notice instead of silently clobbering orders.
+- A saved state with the wrong shape falls back to a clean lot and says so, instead of
+  crashing the tree.
+- A price cap under the deepest price the lot can reach is refused with a reason. The
+  app no longer promises a price that can never happen, and an empty cap field is an
+  error rather than a silent ₦1.
+- Screen readers get a live region for price, lock and payment changes.
+- Dialogs move focus in, keep Tab inside, and give focus back on close.
+- Disclaimer and small text raised to at least 4.5:1 contrast; touch targets to 44px.
+- Add-order is closed once the lot is locked.
+- Fonts: one variable file per family instead of 9 duplicates, 330 KB to 100 KB.
+- Title, description, Open Graph and Twitter card with a 1200x630 share image.
+- The "1 more bag" nudge only shows a price that is actually lower.
+- Landing says ten bags, not ten households.
+- Savings now state their basis: 15% against the ₦62,000 benchmark, about 9.5% against
+  the ₦58,000 source median.
+- Version and `engines` aligned with the changelog.
+
 ## 0.1.1
 
 - Positioning: the product is the price pact (every household's cap, enforced by the

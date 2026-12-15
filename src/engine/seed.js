@@ -52,6 +52,8 @@ export const LOTS = [
     retailUnitPrice: 62000,
     retailNote: 'One bag alone, market retail',
     retailSource: 'Public Nigerian market reports, Nov–Dec 2026',
+    retailMedian: 58000,
+    retailMedianNote: 'median for a 50 kg bag across 13 markets, early December 2026',
     tiers: [
       { qty: 1, price: 62000 },
       { qty: 4, price: 58500 },
@@ -70,6 +72,8 @@ export const LOTS = [
     retailUnitPrice: 68000,
     retailNote: 'One bag alone, market retail',
     retailSource: 'Public Nigerian market reports, Nov 2026',
+    retailMedian: 67500,
+    retailMedianNote: 'Lugbe market check, 25 November 2026',
     tiers: [
       { qty: 1, price: 68000 },
       { qty: 4, price: 64000 },
@@ -88,6 +92,8 @@ export const LOTS = [
     retailUnitPrice: 20000,
     retailNote: 'One bag alone, market retail',
     retailSource: 'Public Nigerian market reports, Nov 2026',
+    retailMedian: 20000,
+    retailMedianNote: 'Lugbe market check, 25 November 2026',
     tiers: [
       { qty: 1, price: 20000 },
       { qty: 4, price: 19000 },

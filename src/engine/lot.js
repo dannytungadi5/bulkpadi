@@ -8,6 +8,24 @@
 
 const MAX_BAGS_PER_HOUSEHOLD = 4;
 
+export function deepestPrice(tiers) {
+  return tiers.reduce((low, tier) => (tier.price < low ? tier.price : low), tiers[0].price);
+}
+
+// A cap under the deepest price the lot can ever reach is a dead end: the lot
+// could fill for ever and the gate would still refuse. Say so instead of
+// promising a price that will never exist.
+function capError(lot, capPerUnit) {
+  if (!Number.isFinite(capPerUnit) || capPerUnit <= 0) {
+    return 'Enter a price cap in naira.';
+  }
+  const floor = deepestPrice(lot.tiers);
+  if (capPerUnit < floor) {
+    return `A cap of ${money(capPerUnit)} can never be met: the lowest price this lot can reach is ${money(floor)} per bag.`;
+  }
+  return null;
+}
+
 export function tierAt(tiers, qty) {
   let found = tiers[0];
   for (const tier of tiers) {
@@ -26,7 +44,7 @@ export function computeLot(lot) {
 
   const locked = Boolean(lot.lock);
   const unitPrice = locked ? lot.lock.unitPrice : tierAt(lot.tiers, totalQty).price;
-  const next = locked ? null : nextTierAfter(lot.tiers, totalQty);
+  const next = locked ? null : lot.tiers.find((t) => t.qty > totalQty && t.price < unitPrice) || null;
   const shortfall = Math.max(0, lot.targetQty - totalQty);
 
   const households = joined.map((member) => {
@@ -62,7 +80,6 @@ export function computeLot(lot) {
 
   const targetReached = totalQty >= lot.targetQty && totalQty > 0;
   const canLock = !locked && targetReached && capBreaches.length === 0;
-  const canLockNow = canLock && lot.autoLock === false;
 
   return {
     totalQty,
@@ -77,7 +94,6 @@ export function computeLot(lot) {
     households,
     capBreaches,
     canLock,
-    canLockNow,
     locked,
     groupTotal,
     retailTotal,
@@ -166,22 +182,29 @@ export function reduceLot(lot, action, at) {
       if (!member) return { lot, error: 'Unknown household.' };
       const qty = Math.max(0, Math.min(MAX_BAGS_PER_HOUSEHOLD, Math.round(action.qty)));
       if (qty === 0) return { lot, error: 'Pick at least one bag.' };
+      if (action.capPerUnit != null) {
+        const bad = capError(lot, action.capPerUnit);
+        if (bad) return { lot, error: bad };
+      }
 
       const before = computeLot(lot);
       const members = lot.members.map((m) =>
         m.id === member.id ? { ...m, qty, status: 'active' } : m,
       );
-      const capPerUnit = action.capPerUnit != null ? Math.max(1, Math.round(action.capPerUnit)) : member.capPerUnit;
+      const capPerUnit = action.capPerUnit != null ? Math.round(action.capPerUnit) : member.capPerUnit;
       const nextLot = { ...lot, members: members.map((m) => (m.id === member.id ? { ...m, capPerUnit } : m)) };
 
       const after = computeLot(nextLot);
       const isNew = member.qty === 0 || member.status === 'cancelled';
+      const onlyCapMoved = member.qty === qty && member.capPerUnit !== capPerUnit;
       let next = stamp(lot, at, {
         members: nextLot.members,
         activity: logActivity(
           lot,
           'order',
-          `${member.name} ordered ${qty} ${qty === 1 ? 'bag' : 'bags'}${action.capPerUnit != null ? `, price cap ${money(capPerUnit)}` : ''}.`,
+          onlyCapMoved
+            ? `${member.name} changed the price cap to ${money(capPerUnit)} a bag.`
+            : `${member.name} ordered ${qty} ${qty === 1 ? 'bag' : 'bags'}${action.capPerUnit != null ? `, price cap ${money(capPerUnit)}` : ''}.`,
           at,
         ),
         group: logGroup(
@@ -271,7 +294,9 @@ export function reduceLot(lot, action, at) {
       if (lot.lock) return { lot, error: 'Locked lots keep the caps agreed at lock.' };
       const member = lot.members.find((m) => m.id === action.memberId);
       if (!member) return { lot, error: 'Unknown household.' };
-      const capPerUnit = Math.max(1, Math.round(action.capPerUnit));
+      const bad = capError(lot, action.capPerUnit);
+      if (bad) return { lot, error: bad };
+      const capPerUnit = Math.round(action.capPerUnit);
       const members = lot.members.map((m) => (m.id === member.id ? { ...m, capPerUnit } : m));
       const after = computeLot({ ...lot, members });
       let next = stamp(lot, at, {
@@ -345,7 +370,7 @@ export function reduceLot(lot, action, at) {
     }
 
     case 'autolock': {
-      return stamp(lot, at, { autoLock: Boolean(action.value) });
+      return { lot: stamp(lot, at, { autoLock: Boolean(action.value) }) };
     }
 
     default:
