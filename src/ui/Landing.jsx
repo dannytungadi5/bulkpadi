@@ -17,7 +17,7 @@ const SOURCES = [
 ];
 
 export default function Landing({ onEnter }) {
-  const { state, derived: d, lot } = useApp();
+  const { state, lot } = useApp();
   const retail = lot.retailUnitPrice;
   const best = lot.tiers[lot.tiers.length - 1].price;
 
@@ -32,30 +32,30 @@ export default function Landing({ onEnter }) {
 
       <section className="hero">
         <div className="hero-copy">
-        <p className="hero-kicker">
-          <span className="hero-dot" aria-hidden="true" /> Group buying agent · demo build
-        </p>
-        <h1>
-          One bag costs too much.
-          <br />
-          <span className="hl">Ten bags don't.</span>
-        </h1>
-        <p className="hero-sub">
-          BulkPadi is a group-buying agent for one street of households. Neighbours order what they need, the agent
-          fills a wholesale lot, and it locks the lot only when the target is full and every household's price cap is
-          met. Then it splits the bills and chases the payments.
-        </p>
-        <div className="hero-actions">
-          <button className="btn btn-primary btn-lg" onClick={onEnter}>
-            Open the live lot board
-          </button>
-          <a className="btn btn-ghost btn-lg" href="#how">
-            How the lock gate works
-          </a>
-        </div>
+          <p className="hero-kicker">
+            <span className="hero-dot" aria-hidden="true" /> Price pact agent · demo build
+          </p>
+          <h1>
+            Set your cap.
+            <br />
+            <span className="hl">The lot can't lock above it.</span>
+          </h1>
+          <p className="hero-sub">
+            BulkPadi is a buying agent for one street of households. Every household names the most it will pay per bag.
+            The agent fills the lot, and it refuses to lock while a single household would go over its cap. When every
+            cap fits, it splits the bills and tracks who has paid.
+          </p>
+          <div className="hero-actions">
+            <button className="btn btn-primary btn-lg" onClick={onEnter}>
+              Open the live lot board
+            </button>
+            <a className="btn btn-ghost btn-lg" href="#how">
+              How the price pact works
+            </a>
+          </div>
         </div>
 
-        <div className="hero-board" aria-label="Sample price movement">
+        <div className="hero-board" aria-label="Sample price movement and a price cap">
           <div className="hero-board-top">
             <span className="eyebrow">Rice · 50 kg bag</span>
             <span className="pill pill-open">
@@ -83,6 +83,13 @@ export default function Landing({ onEnter }) {
               </span>
             ))}
           </div>
+          <div className="hero-pact">
+            <span className="hero-pact-tag">Cap</span>
+            <span className="hero-pact-body">
+              Ngozi's cap is <b>{naira(54000)}</b> a bag. At 8 bags the lot reached {naira(55000)}, so the gate held it
+              open. Nobody paid a naira over their cap.
+            </span>
+          </div>
           <p className="hero-board-foot">
             {pct(1 - best / retail)} off retail per bag · {naira((retail - best) * 10)} kept by a ten-bag lot
           </p>
@@ -108,10 +115,11 @@ export default function Landing({ onEnter }) {
             </p>
           </article>
           <article>
-            <span className="problem-num">the group</span>
+            <span className="problem-num">no promise</span>
             <p>
-              The obvious fix, buying together, dies in the group chat: someone has to collect orders, argue with a
-              supplier, split the bill and chase the ones who have not paid.
+              Even when neighbours agree to buy together, nothing holds the line. The household that said "not above
+              {' '}{naira(54000)}" ends up paying whatever the lot lands on, because whoever runs the order needs it to
+              close.
             </p>
           </article>
         </div>
@@ -119,37 +127,37 @@ export default function Landing({ onEnter }) {
 
       <section className="how" id="how">
         <p className="eyebrow">How it works</p>
-        <h2>The agent does the part people give up on.</h2>
+        <h2>The agent enforces the pact, not the group chat.</h2>
         <ol className="how-list">
           <li>
             <span className="how-num">01</span>
             <div>
-              <h3>Neighbours order</h3>
-              <p>Each household adds bags to the open lot and sets the highest price per bag it will accept.</p>
+              <h3>Every household names a cap</h3>
+              <p>The highest price per bag that household will accept. That number is the promise the agent holds.</p>
             </div>
           </li>
           <li>
             <span className="how-num">02</span>
             <div>
-              <h3>The board moves</h3>
-              <p>Every order raises the quantity and drops the price per bag. Savings per household update in front of you.</p>
+              <h3>Orders fill the lot</h3>
+              <p>Every order raises the quantity and steps the price per bag down. Savings per household update in front of you.</p>
             </div>
           </li>
           <li>
             <span className="how-num">03</span>
             <div>
-              <h3>The lock gate decides</h3>
+              <h3>The gate refuses</h3>
               <p>
-                The lot locks only when the target is full <em>and</em> every cap is respected. If a cap is broken, the
-                agent keeps collecting instead of quietly locking.
+                If one cap would be broken, the lot stays open. The board names whose cap is blocking and by how much,
+                instead of locking quietly and hoping nobody notices.
               </p>
             </div>
           </li>
           <li>
             <span className="how-num">04</span>
             <div>
-              <h3>Bills split, payments tracked</h3>
-              <p>Each household gets its share, pays through the checkout, and the group can see who has settled.</p>
+              <h3>Lock, split, chase</h3>
+              <p>Only when the target is full and every cap fits: bills split by bags, payment status visible to the group, reminders to whoever is open.</p>
             </div>
           </li>
         </ol>
@@ -159,9 +167,9 @@ export default function Landing({ onEnter }) {
         <div className="honest-col real">
           <p className="eyebrow">What is real in this build</p>
           <ul>
-            <li>Lot engine: orders, tiered price per bag, cancellations, lock gate, split bills, payment status.</li>
+            <li>The lock gate: a full lot still refuses to lock while one household's cap is broken.</li>
+            <li>Lot engine: orders, tiered price per bag, cancellations before lock, split bills, payment status.</li>
             <li>A working checkout that records payment state in the app.</li>
-            <li>Price caps per household that can block a lock even when the target is full.</li>
             <li>An agent log and a group feed driven by the same events.</li>
           </ul>
         </div>
@@ -177,10 +185,9 @@ export default function Landing({ onEnter }) {
       </section>
 
       <section className="closing">
-        <h2>Neighbours buy together. BulkPadi does the running.</h2>
+        <h2>Set your cap. BulkPadi holds the line.</h2>
         <p>
-          Open the board, add an order, watch the price fall, then try to lock a lot while one household's cap is
-          still broken.
+          Open the board, add an order, put a cap under the current price, and watch the gate refuse to lock the lot.
         </p>
         <button className="btn btn-gold btn-lg" onClick={onEnter}>
           Try the demo lot

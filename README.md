@@ -1,15 +1,19 @@
 # BulkPadi
 
-**Neighbours buy together. BulkPadi does the running.**
+**Set your cap. BulkPadi holds the line.**
 
-BulkPadi is a group-buying agent for one street of households. Each household orders
-what it needs and sets the highest price per bag it will accept. The agent keeps
-collecting orders until one wholesale lot is full, locks the lot only when the target
-is reached **and** every household's price cap is respected, splits the bill per
-household, and tracks who has paid.
+BulkPadi is a buying agent for one street of households, built around one rule: every
+household names the highest price per bag it will accept, and the lot refuses to lock
+while a single household would go over its cap. The agent keeps collecting orders until
+one wholesale lot is full, locks it only when the target is reached **and** every cap
+fits, splits the bill per household, and tracks who has paid.
+
+The product is the price pact, not the group. Buying together is how the lot gets
+filled; the promise that nobody quietly pays above the number they named is what the
+agent enforces, and it is what the interface is built to show.
 
 It is not a shopping list, an invoice tool or a question-and-answer bot. It acts:
-it fills the lot, decides when the lot may lock, issues the bills and chases payments.
+it holds the caps, decides when the lot may lock, issues the bills and chases payments.
 
 Built for Zura Hack Beta Edition (track: Fintech and payments).
 
@@ -27,8 +31,9 @@ supplier, split the bill and chase the people who have not paid.
 2. The lot board moves: quantity up, price per bag down, savings per household updated.
 3. A household cancels before lock. The lot gets smaller and the price per bag can go
    back up. Cancelling is free until the lot locks.
-4. The lock gate checks two things: the target is full, and every cap is respected.
-   A full lot with one broken cap stays open, and the board says why.
+4. The price pact gate checks two things, and a cap outranks the target: a full lot
+   with one broken cap stays open, and the board names whose cap is blocking and by how
+   much.
 5. When both checks pass, the lot locks, bills split by quantity, and each household
    can pay through the demo checkout. Paid and unpaid are visible to the whole group,
    and a reminder goes to whoever is still open.

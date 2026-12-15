@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- Positioning: the product is the price pact (every household's cap, enforced by the
+  lock gate), not group buying. Landing headline, subhead, problem copy and the gate
+  panel now lead with the cap.
+- Gate panel renamed to Price pact, cap check first, and it says whose cap is blocking.
+
 ## 0.1.0
 
 First public build.

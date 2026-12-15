@@ -140,7 +140,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
 
         <section className="card gate-card">
           <div className="gate-head">
-            <p className="eyebrow">Lock gate</p>
+            <p className="eyebrow">Price pact</p>
             {d.locked ? (
               <span className="gate-state locked">locked</span>
             ) : (
@@ -155,8 +155,8 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
             )}
           </div>
           <ul className="gate-list">
+            <GateRow ok={!capBlocked} label="Every household's cap respected" detail={gateCapDetail} />
             <GateRow ok={d.targetReached} label="Target full" detail={gateTargetDetail} />
-            <GateRow ok={!capBlocked} label="Every price cap respected" detail={gateCapDetail} />
           </ul>
           {d.locked ? (
             <div className="gate-locked">
@@ -173,12 +173,13 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
             </div>
           ) : (
             <button className="btn btn-primary btn-block" disabled={!d.canLock} onClick={() => act({ type: 'lock' })}>
-              {d.canLock ? 'Lock lot & split bills' : d.targetReached ? 'Waiting on a price cap' : 'Waiting for the target'}
+              {d.canLock ? 'Lock lot & split bills' : capBlocked ? 'Holding the line on a cap' : 'Waiting for the target'}
             </button>
           )}
           {!d.locked && (
             <p className="gate-foot">
-              The lot stays open while either check fails. Nobody is charged before it locks.
+              A cap is a promise to a household. While one is broken the agent keeps collecting instead of locking, and
+              nobody is charged above the price they named.
             </p>
           )}
         </section>

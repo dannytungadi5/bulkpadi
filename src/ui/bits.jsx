@@ -50,7 +50,7 @@ export function StatusPill({ d }) {
   if (d.targetReached && d.capBreaches.length > 0) {
     return (
       <span className="pill pill-blocked">
-        <Dot /> Cap short
+        <Dot /> Cap blocks lock
       </span>
     );
   }
