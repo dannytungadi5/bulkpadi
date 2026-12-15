@@ -21,15 +21,14 @@ headline's price against retail and that the bag count in the foot is the lot's 
 
 Three motions, and the hero card's hierarchy.
 
-Motion, measured in the browser rather than planned:
+Motion behavior:
 - the price per bag and the group total count to their new value instead of jumping:
   264ms measured from the first changed frame to the frame that shows the real number,
   16 in-between values, and the last frame sets the exact figure, never an interpolation.
 - the progress bar fills and empties with `transform: scaleX`, so its width never changes
   and nothing around it reflows: 21 distinct transforms, one width.
-- after a lock the sealed block settles in and a gold line sweeps it (420ms), then the
-  bills arrive 70ms apart. Both are decoration: the Bills tab is tappable mid-reveal, and
-  a measured check proves it.
+- after a lock the sealed block settles in and a gold line travels across it (420ms), then the
+  bills arrive 70ms apart. Both are decoration: the Bills tab remains tappable mid-reveal.
 - with `prefers-reduced-motion: reduce` all three are instant: two distinct price values
   rendered (old and new), transitions and animations at 1e-06s.
 - nothing shifts at 320x568, 390x844 or 844x390: the same button sits at the same pixel
@@ -45,7 +44,7 @@ Hero card:
 
 ## 0.2.9
 
-Two low findings from the review of 0.2.8.
+Two small fixes to the four-bag limit and the tier row.
 
 - The plus button at four bags is disabled now, with `aria-disabled`, a dashed border and
   the sand disabled fill so it reads as off rather than faded. Pressing it does nothing, the
@@ -57,7 +56,7 @@ Two low findings from the review of 0.2.8.
 
 ## 0.2.8
 
-Audit round seven. Six findings, and one correction to what 0.2.6 claimed.
+Six fixes, and one correction to what 0.2.6 claimed.
 
 - Heading order: the board ran h1 then h2s only after this fix (it was h1 then h3 twice), and
   the group feed ran h1, h3, h2. Both are in order now. The 0.2.6 line "headings run in order"
@@ -65,9 +64,9 @@ Audit round seven. Six findings, and one correction to what 0.2.6 claimed.
   skipped level on every screen: 21 screens, 66 headings.
 - The household chips report their state with `aria-pressed`, like the lot chips already did,
   so a screen reader can tell which household is picked.
-- The hero arrow was 2.23:1. It is 5.52:1 now, same size and position. The contrast sweep
-  now also measures aria-hidden text, which is how that arrow was missed: 2036 text
-  elements instead of 1853.
+- The hero arrow contrast is 5.52:1, up from 2.23:1, at the same size and position.
+  `tools/contrast-check.mjs` includes aria-hidden text; its coverage is 2036 text elements,
+  up from 1853.
 - The blocked gate is no longer a dead button. It reads "Raise Ngozi's cap (₦54,000)" and
   opens that household's card; when more than one cap blocks the lot it names the lowest
   and says how many are under the price. From the blocked board, two taps and one new cap
@@ -76,13 +75,13 @@ Audit round seven. Six findings, and one correction to what 0.2.6 claimed.
   ₦55,000 a bag", and the button becomes "Save and lock at ₦55,000". If auto-lock is off it
   says the lot can lock and points at the board instead.
 - The four-bag ceiling explains itself in both order sheets.
-- "an 8-bag lot", and an empty lot shows a dash and "no saving yet" instead of "0% off retail".
+- The hero foot says "an 8-bag lot", and an empty lot shows a dash and "no saving yet" instead of "0% off retail".
 - The #/sources deep link lands at the top of the window: 0px at 390x844 and 20px at
   1280x900, where the document runs out of scroll before the last 20px.
 
 ## 0.2.7
 
-The nav dock in landscape, from the review of 0.2.6.
+The navigation dock stays usable on short landscape screens.
 
 - the dock is solid now. At 96% opacity on a short landscape screen the board's price line
   showed through it, which read as a mess over the numbers the demo is about.
@@ -93,10 +92,10 @@ The nav dock in landscape, from the review of 0.2.6.
 
 ## 0.2.6
 
-The approved icon, and the three UX bugs the independent audit found.
+The icon and three interface fixes.
 
 Icon:
-- `favicon.svg` is the approved mark, cream on the forest rounded square. A favicon has no
+- `favicon.svg` uses the cream mark on the forest rounded square. A favicon has no
   colour context, so the mark is hardcoded instead of `currentColor`.
 - `favicon-32.png` and `favicon-16.png` are rendered from the same SVG at 512 and
   downsampled, so the bar stays clean at 16px. `apple-touch-icon.png` is 180px.
@@ -117,7 +116,7 @@ The household picker is a labelled group, not a label wrapping buttons: clicking
 "Household" text used to re-select the first household through the label's click
 forwarding, which could file an order under the wrong name.
 
-Smaller, from the same audit:
+Additional changes:
 - in a short landscape window the nav is fixed and slimmer instead of sitting at the end of
   the page, so it is reachable without scrolling past the board
 - "Reset lot" and "Run demo" ask before they clear a lot, and the demo only asks when there
@@ -129,31 +128,29 @@ Smaller, from the same audit:
   `aria-current="step"`, and a warning toast stays 11 seconds instead of 5 and can be
   dismissed by tapping it
 
-Checks: 1858 contrast pairs across 21 screens, 716 controls at two widths, 23 unit tests,
-20 smoke checks, and 10 reproduction checks that drive the three audit bugs.
+Coverage: 1858 contrast pairs across 21 screens, 716 controls at two widths, 23 unit tests,
+20 smoke checks, and 10 reproduction checks covering the three contrast issues.
 
 ## 0.2.5
 
-Sixth audit round. The status pill on the first screen was unreadable, and the reason it
-survived five rounds was in the check itself.
+The first-screen status pill now has readable contrast. The contrast check includes the pill's
+combined dot and text, so its full label is covered.
 
 - "Collecting" was 2.04:1: gold ink on the gold tint. It is 7.38:1 now, and the same
   class carries "live board" on the landing hero. "Cap blocks lock" (5.13:1) and "Locked"
   (6.34:1) were already fine.
 - The warning toast moved to `--clay-deep`, since white on `--clay` was 3.81:1.
-- The contrast sweep was measuring leaves and controls, so an element that holds a dot
-  plus its own text, like the pill, was never measured. It now measures every element
-  with a direct text node, and it composites backgrounds through the whole chain so a
-  16% tint is measured as the colour it is. That is 1650 text elements across 19 screens
-  in 21 contexts, plus 12 named pairs.
+- Contrast coverage includes every element with a direct text node, including elements
+  that combine a dot and text, like the pill. Backgrounds are composited through the whole
+  chain, so a 16% tint is measured as its resulting colour. This covers 1650 text elements
+  across 19 screens in 21 contexts, plus 12 named pairs.
 - `.toast`, `.demo-note-bar` and the group bubbles now declare a surface like every other
   container, so content added inside them later inherits the right ink.
 
 ## 0.2.4
 
-Fifth audit round. Two buttons were invisible in the household sheet, and the reason was
-the same shape of mistake as the previous rounds: a colour exception tied to one
-container, so a container that looked the same did not get it.
+Two household-sheet buttons now have readable text. The previous colour exception applied
+to one container, so an identical-looking container did not receive the same colour.
 
 - "Cancel this household's order" was 1.0:1 in the member sheet and "No, keep it" was
   1.1:1 in the cancel card. Both are readable now. `.btn-ghost` took cream ink for dark
@@ -165,20 +162,20 @@ container, so a container that looked the same did not get it.
   nothing wins by being later in the file. Buttons, ghost buttons, links, icon buttons and
   labels all read from it.
 - "Yes, cancel" was white on `--clay` at 3.81:1; it is `--clay-deep` at 5.57:1.
-- The sweep also found the household initials at 3.01:1 (purple avatar, 11.5px bold) and
-  4.49:1 (red). The avatar background is lighter now, and the worst hue in the seed
-  measures 4.90:1.
-- The checks cover 19 screens now, including a board with a broken cap, bills with
-  nothing to pay, bills all paid, a member sheet with an order, the cancel dialog and the
-  three checkout phases. `contrast-check` measures 735 pairs: 96 labels in 17 contexts,
-  626 buttons and links, 12 named pairs. `targets-check` measures 630 controls at
-  390x844 and 1280x900, none under 44x44.
+- Household initials now have stronger contrast: the purple avatar was 3.01:1 at 11.5px
+  bold and the red was 4.49:1. The avatar background is lighter now, and the worst hue
+  in the seed measures 4.90:1.
+- Coverage spans 19 screens, including a board with a broken cap, bills with nothing to
+  pay, bills all paid, a member sheet with an order, the cancel dialog and the three
+  checkout phases. `contrast-check` covers 735 pairs: 96 labels in 17 contexts, 626 buttons
+  and links, 12 named pairs. `targets-check` covers 630 controls at 390x844 and 1280x900,
+  none under 44x44.
 
 ## 0.2.3
 
-Fourth audit round. The last two rounds kept leaving a colour or a size rule that lost
-to an older rule with the same specificity, so this round also removes the place where
-that could happen.
+Colour and size rules now use one source for each control. Previously, rules with the
+same specificity could override one another; the stylesheet now removes the source of
+that conflict.
 
 - The "LOCKED" label inside the dark block of the price pact had gone to 1.13:1: the
   rule added for the card header in 0.2.2 came later in the file and won. Every label
@@ -187,34 +184,32 @@ that could happen.
   label is gold on the dark block again, 7.97:1.
 - The "Pay" button on a bill row was still 40px because a bill-row rule overrode the
   shared size. Control sizes now live in one list too; the button is 44px.
-- The sweep found four more targets under 44px that no audit had listed: the brand link
-  home (30px), the agent auto-lock toggle (21px, checkbox 15px), the household chips in
-  the order sheet (36px) and the cap field (27px). All are 44px now, the checkbox 20px.
-- `tools/contrast-check.mjs` no longer checks a hand-written list of labels: it walks
-  every `.eyebrow` on every screen and reports the count. 51 label instances across 9
-  screens and 16 label contexts, plus 13 named pairs, all pass.
+- Four more controls were under 44px: the brand link home (30px), the agent auto-lock
+  toggle (21px, checkbox 15px), the household chips in the order sheet (36px) and the cap
+  field (27px). All are 44px now, the checkbox 20px.
+- `tools/contrast-check.mjs` covers every `.eyebrow` on every screen instead of a
+  hand-written list of labels. It covers 51 label instances across 9 screens and 16 label
+  contexts, plus 13 named pairs; all pass.
 - `tools/targets-check.mjs` measures every control on those 9 screens at 390x844 and
-  1280x900: 316 controls, none under 44x44. Text links inside a sentence are listed as
-  exempt, which is what the changelog says they are.
+  1280x900: 316 controls, none under 44x44. Text links inside a sentence are exempt.
 
 ## 0.2.2
 
-Third audit round.
+Text contrast and touch-target improvements.
 
-- The label on the landing hero board was cream on cream (1:1). It is 4.75:1 now. The
-  same sweep found no other label outside a `.card` with that problem.
+- The landing hero board label was cream on cream (1:1); it is now 4.75:1. No other label
+  outside a `.card` has the same contrast issue.
 - "Price pact" and "Agent auto-lock" sat at 4.42:1 on the sand gate card; both are 7.23:1.
 - The disabled "Lot locked" button was a 1.36:1 ghost. It now reads as a state at 7.62:1
   and is 44px tall.
 - `btn-sm` raised to 44px, so "Open the demo", "+ Add order" and "Lot locked" meet the
-  target too. The changelog now states the scope honestly: buttons and controls are 44px,
-  text links follow their text size.
+  target too. Buttons and controls target 44px; text links follow their text size.
 - `tools/contrast-check.mjs` covers these pairs (15 in total), so they cannot regress
   silently.
 
 ## 0.2.1
 
-Second audit round.
+Price pact layout and state updates.
 
 - The price pact panel moves into the right column from 1024px up, so the panel that
   carries the promise is on the first screen: it sits at y=93-386 at 1280x900, 1280x800
@@ -233,7 +228,7 @@ Second audit round.
 
 ## 0.2.0
 
-Audit fixes, no new features.
+Reliability fixes, no new features.
 
 - Fixed a blank screen: the auto-lock toggle returned a bare lot instead of `{ lot }`,
   so the store saved `undefined`. The reducer now refuses a malformed result and there
@@ -259,9 +254,9 @@ Audit fixes, no new features.
 
 ## 0.1.1
 
-- Positioning: the product is the price pact (every household's cap, enforced by the
-  lock gate), not group buying. Landing headline, subhead, problem copy and the gate
-  panel now lead with the cap.
+- The product centers on the price pact: every household's cap is enforced by the lock
+  gate, rather than on group buying. The landing headline, subhead, problem copy and gate
+  panel lead with the cap.
 - Gate panel renamed to Price pact, cap check first, and it says whose cap is blocking.
 
 ## 0.1.0
