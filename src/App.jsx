@@ -1,0 +1,148 @@
+import { useEffect, useState } from 'react';
+import { AppProvider, useApp } from './store.jsx';
+import { Logo, naira } from './ui/bits.jsx';
+import Board from './ui/Board.jsx';
+import Bills from './ui/Bills.jsx';
+import GroupFeed from './ui/GroupFeed.jsx';
+import Landing from './ui/Landing.jsx';
+import { AddOrderSheet, CheckoutSheet, MemberSheet } from './ui/Sheets.jsx';
+
+function useRoute() {
+  const read = () => (window.location.hash.startsWith('#/app') ? 'app' : 'home');
+  const [route, setRoute] = useState(read);
+  useEffect(() => {
+    const onHash = () => setRoute(read());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  return route;
+}
+
+const TABS = [
+  { id: 'board', label: 'Lot board' },
+  { id: 'bills', label: 'Bills' },
+  { id: 'group', label: 'Group' },
+];
+
+function TabIcon({ id }) {
+  if (id === 'board') {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <rect x="4" y="11" width="4.4" height="9" rx="1.6" />
+        <rect x="9.8" y="7" width="4.4" height="13" rx="1.6" />
+        <rect x="15.6" y="11" width="4.4" height="9" rx="1.6" />
+      </svg>
+    );
+  }
+  if (id === 'bills') {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z" />
+        <path d="M9.5 9h5M9.5 13h5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9">
+      <path d="M4 5.5h11a2 2 0 012 2v11H6a2 2 0 01-2-2z" />
+      <path d="M17 9.5h2.5a.5.5 0 01.5.5v6a1.5 1.5 0 01-1.5 1.5H17" />
+    </svg>
+  );
+}
+
+function Shell() {
+  const { state, lot, derived: d, setTab, reset, runDemo } = useApp();
+  const route = useRoute();
+  const [addOpen, setAddOpen] = useState(false);
+  const [memberId, setMemberId] = useState(null);
+  const [payId, setPayId] = useState(null);
+
+  useEffect(() => {
+    if (route === 'app') window.scrollTo({ top: 0 });
+  }, [route, state.tab]);
+
+  const enter = () => {
+    window.location.hash = '#/app';
+  };
+
+  if (route === 'home') {
+    return <Landing onEnter={enter} />;
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <a className="topbar-brand" href="#/" aria-label="BulkPadi home">
+            <Logo size={30} withWord />
+          </a>
+          <div className="topbar-mid">
+            <span className="topbar-group">{lot.groupName}</span>
+            <span className="topbar-meta">
+              {d.locked ? `${d.householdCount} in · locked` : `${d.householdCount} in · ${d.totalQty}/${d.targetQty} bags`}
+            </span>
+          </div>
+          <button className="btn btn-ghost btn-xs demo-btn" onClick={runDemo} disabled={state.running}>
+            {state.running ? 'Running…' : 'Run demo'}
+          </button>
+        </div>
+        {state.demoNote && (
+          <div className="demo-note-bar" role="status">
+            <span className="demo-dot" aria-hidden="true" />
+            <span>{state.demoNote}</span>
+          </div>
+        )}
+      </header>
+
+      <main className="app-main">
+        {state.tab === 'board' && (
+          <Board
+            onAddOrder={() => setAddOpen(true)}
+            onOpenMember={(m) => setMemberId(m.id)}
+            onRunDemo={runDemo}
+          />
+        )}
+        {state.tab === 'bills' && <Bills onPay={(id) => setPayId(id)} />}
+        {state.tab === 'group' && <GroupFeed />}
+      </main>
+
+      <nav className="tabbar" aria-label="Sections">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            className={`tab ${state.tab === tab.id ? 'on' : ''}`}
+            onClick={() => setTab(tab.id)}
+            aria-current={state.tab === tab.id ? 'page' : undefined}
+          >
+            <TabIcon id={tab.id} />
+            <span>{tab.label}</span>
+          </button>
+        ))}
+        <button className="tab tab-add" onClick={() => setAddOpen(true)}>
+          <span className="tab-add-mark" aria-hidden="true">
+            +
+          </span>
+          <span>Order</span>
+        </button>
+      </nav>
+
+      <AddOrderSheet open={addOpen} onClose={() => setAddOpen(false)} />
+      {memberId && <MemberSheet memberId={memberId} onClose={() => setMemberId(null)} onPay={(id) => { setMemberId(null); setPayId(id); }} />}
+      {payId && <CheckoutSheet memberId={payId} onClose={() => setPayId(null)} />}
+
+      {state.notice && (
+        <div className={`toast ${state.notice.tone}`} role="status">
+          {state.notice.text}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <Shell />
+    </AppProvider>
+  );
+}

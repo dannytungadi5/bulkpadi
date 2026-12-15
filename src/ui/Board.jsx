@@ -1,0 +1,308 @@
+import { useApp } from '../store.jsx';
+import { BagProgress, PriceLadder, StatusPill, clockTime, naira, pct, useFlashOnChange } from './bits.jsx';
+
+function GateRow({ ok, label, detail }) {
+  return (
+    <li className={`gate-row ${ok ? 'ok' : 'bad'}`}>
+      <span className="gate-mark" aria-hidden="true">
+        {ok ? (
+          <svg viewBox="0 0 24 24" width="15" height="15">
+            <path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" width="15" height="15">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+        )}
+      </span>
+      <span className="gate-text">
+        <b>{label}</b>
+        <small>{detail}</small>
+      </span>
+      <span className="sr-only">{ok ? 'met' : 'not met'}</span>
+    </li>
+  );
+}
+
+function HouseholdCard({ h, locked, onClick }) {
+  return (
+    <button className={`house-card ${h.capOk ? '' : 'at-risk'}`} onClick={onClick} aria-label={`${h.name}, ${h.qty} bags, bill ${naira(h.bill)}`}>
+      <span className="avatar" style={{ '--hue': h.hue }} aria-hidden="true">
+        {h.initials}
+      </span>
+      <span className="house-name">{h.name}</span>
+      <span className="house-bags">
+        {h.qty} {h.qty === 1 ? 'bag' : 'bags'}
+      </span>
+      <span className="house-bill">{naira(h.bill)}</span>
+      <span className="house-save">saves {naira(h.savings)}</span>
+      <span className={`cap-chip ${h.capOk ? 'ok' : 'bad'}`}>
+        cap {naira(h.capPerUnit)} {h.capOk ? '✓' : '✕'}
+      </span>
+      {locked && <span className="house-locked">bill sent</span>}
+    </button>
+  );
+}
+
+const ACTIVITY_ICON = {
+  order: '＋',
+  cancel: '↩',
+  price: '↓',
+  lock: '🔒',
+  pay: '✓',
+  remind: '!',
+  cap: '⌃',
+};
+
+export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
+  const { state, lot, derived: d, act, select, reset, runDemo } = useApp();
+  const priceRef = useFlashOnChange(d.unitPrice);
+
+  const capBlocked = d.capBreaches.length > 0;
+  const gateTargetDetail = d.targetReached
+    ? `${d.totalQty} of ${d.targetQty} bags in the lot`
+    : `${d.totalQty} of ${d.targetQty} bags, ${d.shortfall} more needed`;
+  const gateCapDetail = capBlocked
+    ? d.capBreaches.map((b) => `${b.name} caps at ${naira(b.cap)}`).join(', ') + ` — lot is at ${naira(d.unitPrice)}`
+    : d.households.length === 0
+      ? 'No household has set a cap yet'
+      : `All ${d.households.length} households accept ${naira(d.unitPrice)} a bag`;
+
+  return (
+    <div className="board-grid">
+      <div className="col-main">
+        <section className="card board-card">
+          <div className="board-head">
+            <div>
+              <p className="eyebrow">Lot board</p>
+              <h2 className="board-title">
+                {lot.name} <span>{lot.detail}</span>
+              </h2>
+            </div>
+            <StatusPill d={d} />
+          </div>
+
+          <div className="lot-switch" role="tablist" aria-label="Demo lots">
+            {Object.values(state.lots).map((l) => (
+              <button
+                key={l.id}
+                role="tab"
+                aria-selected={l.id === lot.id}
+                className={`lot-chip ${l.id === lot.id ? 'on' : ''}`}
+                onClick={() => select(l.id)}
+              >
+                {l.name}
+                {l.lock && <span className="chip-dot" aria-label="locked" />}
+              </button>
+            ))}
+          </div>
+
+          <div className="price-hero">
+            <div className="price-main">
+              <span className="price-label">{d.locked ? 'Final price per bag' : `Per ${lot.unit}, right now`}</span>
+              <span className="price-value" ref={priceRef} key={d.unitPrice}>
+                {naira(d.unitPrice)}
+              </span>
+              <span className="price-was">
+                alone it costs <s>{naira(d.retailUnitPrice)}</s>
+                {d.unitPrice < d.retailUnitPrice && (
+                  <>
+                    {' '}
+                    · each household keeps <b>{naira(d.retailUnitPrice - d.unitPrice)}</b> a bag
+                  </>
+                )}
+              </span>
+            </div>
+            <div className={`price-badge ${d.unitPrice < d.retailUnitPrice ? 'live' : ''}`}>
+              <span>{pct(1 - d.unitPrice / d.retailUnitPrice)}</span>
+              <small>off retail</small>
+            </div>
+          </div>
+
+          <BagProgress d={d} />
+
+          <div className="ladder-wrap">
+            <p className="eyebrow">Price steps</p>
+            <PriceLadder tiers={lot.tiers} qty={d.totalQty} unitPrice={d.unitPrice} locked={d.locked} />
+            {!d.locked && d.next && (
+              <p className="nudge">
+                <b>{d.bagsToNextTier}</b> more {d.bagsToNextTier === 1 ? 'bag' : 'bags'} drops every bag to{' '}
+                <b>{naira(d.next.price)}</b>
+              </p>
+            )}
+            {!d.locked && !d.next && d.totalQty > 0 && (
+              <p className="nudge">Deepest price step reached. Every extra bag is pure saving.</p>
+            )}
+          </div>
+
+          <p className="board-source">{lot.retailSource} · wholesale steps are illustrative, not a supplier quote.</p>
+        </section>
+
+        <section className="card gate-card">
+          <div className="gate-head">
+            <p className="eyebrow">Lock gate</p>
+            {d.locked ? (
+              <span className="gate-state locked">locked</span>
+            ) : (
+              <label className="auto-lock">
+                <input
+                  type="checkbox"
+                  checked={lot.autoLock !== false}
+                  onChange={(e) => act({ type: 'autolock', value: e.target.checked })}
+                />
+                <span>Agent auto-lock</span>
+              </label>
+            )}
+          </div>
+          <ul className="gate-list">
+            <GateRow ok={d.targetReached} label="Target full" detail={gateTargetDetail} />
+            <GateRow ok={!capBlocked} label="Every price cap respected" detail={gateCapDetail} />
+          </ul>
+          {d.locked ? (
+            <div className="gate-locked">
+              <div>
+                <span className="eyebrow">Locked</span>
+                <p>
+                  <b>{lot.lock.qty} bags</b> at <b>{naira(lot.lock.unitPrice)}</b> · {naira(lot.lock.total)} total
+                </p>
+              </div>
+              <div className="gate-locked-save">
+                <span>{naira(lot.lock.savings)}</span>
+                <small>saved vs retail</small>
+              </div>
+            </div>
+          ) : (
+            <button className="btn btn-primary btn-block" disabled={!d.canLock} onClick={() => act({ type: 'lock' })}>
+              {d.canLock ? 'Lock lot & split bills' : d.targetReached ? 'Waiting on a price cap' : 'Waiting for the target'}
+            </button>
+          )}
+          {!d.locked && (
+            <p className="gate-foot">
+              The lot stays open while either check fails. Nobody is charged before it locks.
+            </p>
+          )}
+        </section>
+
+        {d.locked && (
+          <section className="card summary-card">
+            <p className="eyebrow">Lot summary</p>
+            <h3>
+              {lot.name} · {lot.detail}
+            </h3>
+            <div className="summary-stats">
+              <div>
+                <span>Bags in the lot</span>
+                <b>{lot.lock.qty}</b>
+              </div>
+              <div>
+                <span>Alone at retail</span>
+                <b className="strike">{naira(lot.lock.retailTotal)}</b>
+              </div>
+              <div>
+                <span>Paid together</span>
+                <b>{naira(lot.lock.total)}</b>
+              </div>
+              <div>
+                <span>Group saving</span>
+                <b className="good">
+                  {naira(lot.lock.savings)} <em>{pct(1 - lot.lock.unitPrice / lot.retailUnitPrice)}</em>
+                </b>
+              </div>
+            </div>
+            <div className="summary-pay">
+              <span>
+                <b>{d.paidCount}</b> of {lot.bills.length} households settled
+              </span>
+              <span>
+                <b>{naira(d.unpaidTotal)}</b> still open
+              </span>
+            </div>
+          </section>
+        )}
+      </div>
+
+      <div className="col-side">
+        <section className="card houses-card">
+          <div className="houses-head">
+            <div>
+              <p className="eyebrow">Households</p>
+              <h3>
+                {d.householdCount} in · {d.totalQty} {d.totalQty === 1 ? 'bag' : 'bags'}
+              </h3>
+            </div>
+            <button className="btn btn-gold btn-sm" onClick={onAddOrder}>
+              + Add order
+            </button>
+          </div>
+
+          {d.householdCount === 0 ? (
+            <div className="empty">
+              <p>No orders yet. Each order moves the board: more bags, lower price.</p>
+              <div className="empty-actions">
+                <button className="btn btn-ghost btn-sm" onClick={onAddOrder}>
+                  Add the first order
+                </button>
+                <button className="btn btn-ghost btn-sm" onClick={runDemo} disabled={state.running}>
+                  {state.running ? 'Demo running…' : 'Run the demo'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="house-grid">
+              {d.households.map((h) => (
+                <HouseholdCard key={h.id} h={h} locked={d.locked} onClick={() => onOpenMember(h)} />
+              ))}
+            </div>
+          )}
+
+          {(d.cancelled.length > 0 || d.idle.length > 0) && (
+            <div className="house-rest">
+              {d.cancelled.map((m) => (
+                <button key={m.id} className="rest-chip out" onClick={() => onOpenMember(m)}>
+                  {m.name} · pulled out
+                </button>
+              ))}
+              {d.idle.map((m) => (
+                <button key={m.id} className="rest-chip" onClick={() => onOpenMember(m)}>
+                  {m.name} · not ordered
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="savings-strip">
+            <span className="savings-strip-label">Group saving so far</span>
+            <span className="savings-strip-value">{naira(d.savingsTotal)}</span>
+            <span className="savings-strip-sub">
+              {d.groupTotal > 0 ? `${pct(d.savingsPct)} off ${naira(d.retailTotal)} at retail` : 'Add an order to start the saving'}
+            </span>
+          </div>
+        </section>
+
+        <section className="card log-card">
+          <div className="log-head">
+            <p className="eyebrow">Agent log</p>
+            <button className="link-btn" onClick={() => reset(lot.id)}>
+              Reset lot
+            </button>
+          </div>
+          {lot.activity.length === 0 ? (
+            <p className="log-empty">The agent records every order, price step, cancel and lock here.</p>
+          ) : (
+            <ol className="log-list">
+              {lot.activity.slice(0, 6).map((entry) => (
+                <li key={entry.id} className={`log-item ${entry.type}`}>
+                  <span className="log-icon" aria-hidden="true">
+                    {ACTIVITY_ICON[entry.type] || '•'}
+                  </span>
+                  <span className="log-text">{entry.text}</span>
+                  <span className="log-time">{clockTime(entry.at)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
