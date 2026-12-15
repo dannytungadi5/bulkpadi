@@ -842,7 +842,6 @@ body.sheet-open { overflow: hidden; }
 .tab { min-height: 56px; }
 .bill-row .btn-xs { min-height: 40px; }
 
-.btn-gold:disabled { background: rgba(246, 179, 227, 0.15); background: rgba(246, 179, 37, 0.22); color: rgba(10, 31, 24, 0.45); }
 .tab-add:disabled { cursor: not-allowed; }
 .tab-add:disabled .tab-add-mark { background: rgba(255, 246, 227, 0.16); color: var(--muted-light); box-shadow: none; }
 
@@ -909,3 +908,24 @@ body.sheet-open { overflow: hidden; }
 }
 .source-list a:hover { color: var(--gold); }
 .landing-foot { grid-template-columns: 1fr; }
+
+/* ---------- audit round 3 ---------- */
+
+/* M1: the hero board is not a .card, so its label was cream on cream (1:1) */
+.hero-board .eyebrow { color: var(--muted); }
+
+/* M2: the gate card sits on sand, where --muted lands at 4.42:1 */
+.gate-card .eyebrow { color: rgba(10, 31, 24, 0.78); }
+.auto-lock { color: rgba(10, 31, 24, 0.78); }
+
+/* M3: a disabled gold button has to still read as a state */
+.btn-gold:disabled,
+.btn-primary:disabled {
+  background: #E7D9BC;
+  color: #3F3F35;
+  box-shadow: none;
+  border: 1.5px dashed rgba(10, 31, 24, 0.4);
+}
+
+/* M4: buttons and controls are 44px; text links follow their text size */
+.btn-sm { min-height: 44px; }

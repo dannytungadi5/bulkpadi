@@ -11,8 +11,12 @@ for (const l of LOTS) lots[l.id] = resetLot(JSON.parse(JSON.stringify(l)));
 let cur = lots.rice;
 const now = new Date().toISOString();
 for (const [m, q] of [['amaka', 2], ['tunde', 2], ['ngozi', 2], ['bola', 2]]) cur = reduceLot(cur, { type: 'order', memberId: m, qty: q }, now).lot;
-lots.rice = cur;
-const seeded = JSON.stringify({ lots, activeLotId: 'rice' });
+const mid = JSON.stringify({ lots: { ...lots, rice: cur }, activeLotId: 'rice' });
+const lockedLots = { ...lots, rice: resetLot(JSON.parse(JSON.stringify(LOTS.find((l) => l.id === 'rice')))) };
+let locked = lockedLots.rice;
+for (const [m, q] of [['amaka', 2], ['tunde', 2], ['ngozi', 2], ['chi' + 'di', 2], ['yemi', 2]]) locked = reduceLot(locked, { type: 'order', memberId: m, qty: q }, now).lot;
+const lockedState = JSON.stringify({ lots: { ...lockedLots, rice: locked }, activeLotId: 'rice' });
+const seeded = mid;
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
@@ -36,14 +40,18 @@ const targets = [
   ['#/', '.hero-num.was'],
   ['#/', '.hero-pact-tag'],
   ['#/app', '.bubble-time'],
+  ['#/app', '.gate-card .eyebrow'],
+  ['#/app', '.auto-lock'],
+  ['#/app', '.houses-head .btn-gold', 'locked'],
+  ['#/', '.hero-board .eyebrow'],
   ['#/', '.hero-board-foot'],
   ['#/', '.foot-note'],
 ];
 
-for (const [hash, sel] of targets) {
+for (const [hash, sel, variant] of targets) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900 });
-  if (hash === '#/app') await page.evaluateOnNewDocument((v) => localStorage.setItem('bulkpadi.state.v1', v), seeded);
+  if (hash === '#/app') await page.evaluateOnNewDocument((v) => localStorage.setItem('bulkpadi.state.v1', v), variant === 'locked' ? lockedState : seeded);
   await page.goto(`http://127.0.0.1:${port}/${hash}`, { waitUntil: 'networkidle0' });
   await new Promise((r) => setTimeout(r, 250));
   if (sel.includes('bubble')) {

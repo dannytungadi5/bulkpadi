@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.2
+
+Third audit round.
+
+- The label on the landing hero board was cream on cream (1:1). It is 4.75:1 now. The
+  same sweep found no other label outside a `.card` with that problem.
+- "Price pact" and "Agent auto-lock" sat at 4.42:1 on the sand gate card; both are 7.23:1.
+- The disabled "Lot locked" button was a 1.36:1 ghost. It now reads as a state at 7.62:1
+  and is 44px tall.
+- `btn-sm` raised to 44px, so "Open the demo", "+ Add order" and "Lot locked" meet the
+  target too. The changelog now states the scope honestly: buttons and controls are 44px,
+  text links follow their text size.
+- `tools/contrast-check.mjs` covers these pairs (15 in total), so they cannot regress
+  silently.
+
 ## 0.2.1
 
 Second audit round.
@@ -14,8 +29,8 @@ Second audit round.
 - The agent log label was dark on dark (1.1:1); it is now 9.05:1.
 - Group timestamps, the struck-through hero price and the CAP badge are all above their
   contrast thresholds (4.75:1, 3.81:1 for large text, 6.51:1).
-- Touch targets: lot chips, rest chips, small buttons, the sheet close button and text
-  links are all 44px, so the claim in the previous changelog is now true.
+- Touch targets: lot chips, rest chips, small buttons and the sheet close button are
+  44px. Text links keep their text size, so the claim here says buttons and controls.
 - "2 more bags drop every bag", not "drops".
 - The order sheet shows a dash instead of a bill and saving while the cap is invalid.
 
