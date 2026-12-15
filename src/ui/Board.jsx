@@ -90,7 +90,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
       : `All ${d.households.length} households accept ${naira(d.unitPrice)} a bag`;
 
   const gate = (
-        <section className="card gate-card">
+        <section className="card gate-card" data-surface="light">
           <div className="gate-head">
             <p className="eyebrow">Price pact</p>
             {d.locked ? (
@@ -111,7 +111,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
             <GateRow ok={d.targetReached} label="Target full" detail={gateTargetDetail} />
           </ul>
           {d.locked ? (
-            <div className="gate-locked">
+            <div className="gate-locked" data-surface="dark">
               <div>
                 <span className="eyebrow">Locked</span>
                 <p>
@@ -140,7 +140,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
   return (
     <div className="board-grid">
       <div className="col-main">
-        <section className="card board-card">
+        <section className="card board-card" data-surface="light">
           <div className="board-head">
             <div>
               <p className="eyebrow">Lot board</p>
@@ -212,7 +212,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
         {!wide && gate}
 
         {d.locked && (
-          <section className="card summary-card">
+          <section className="card summary-card" data-surface="dark">
             <p className="eyebrow">Lot summary</p>
             <h3>
               {lot.name} · {lot.detail}
@@ -251,7 +251,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
 
       <div className="col-side">
         {wide && gate}
-        <section className="card houses-card">
+        <section className="card houses-card" data-surface="dark">
           <div className="houses-head">
             <div>
               <p className="eyebrow">Households</p>
@@ -313,7 +313,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
           </div>
         </section>
 
-        <section className="card log-card">
+        <section className="card log-card" data-surface="dark">
           <div className="log-head">
             <p className="eyebrow">Agent log</p>
             <button className="link-btn" onClick={() => reset(lot.id)}>

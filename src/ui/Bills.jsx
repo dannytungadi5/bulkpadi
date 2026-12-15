@@ -6,7 +6,7 @@ export default function Bills({ onPay }) {
 
   if (!d.locked) {
     return (
-      <section className="card empty-card">
+      <section className="card empty-card" data-surface="light">
         <p className="eyebrow">Bills</p>
         <h2>Nothing to pay yet</h2>
         <p className="muted">
@@ -24,7 +24,7 @@ export default function Bills({ onPay }) {
 
   return (
     <div className="bills-wrap">
-      <section className="card bills-summary">
+      <section className="card bills-summary" data-surface="dark">
         <p className="eyebrow">Bills · {lot.name} lot</p>
         <div className="summary-row">
           <div>
@@ -51,7 +51,7 @@ export default function Bills({ onPay }) {
         </div>
       </section>
 
-      <section className="card bills-list">
+      <section className="card bills-list" data-surface="light">
         <div className="bills-list-head">
           <p className="eyebrow">Who owes what</p>
           <button className="btn btn-ghost btn-sm" onClick={() => act({ type: 'remind' })} disabled={d.unpaidCount === 0}>

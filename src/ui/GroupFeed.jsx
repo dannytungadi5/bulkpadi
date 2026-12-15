@@ -20,7 +20,7 @@ export default function GroupFeed() {
         </p>
       </div>
 
-      <section className="card group-card">
+      <section className="card group-card" data-surface="light">
         <div className="group-head">
           <div>
             <p className="eyebrow">Group feed</p>
@@ -63,7 +63,7 @@ export default function GroupFeed() {
       </section>
 
       {d.locked && (
-        <section className="card group-summary">
+        <section className="card group-summary" data-surface="dark">
           <p className="eyebrow">What the agent did</p>
           <p>
             Filled the lot to <b>{lot.lock.qty} bags</b>, held the price at <b>{naira(lot.lock.unitPrice)}</b> a bag,

@@ -36,21 +36,39 @@ export function serve() {
   });
 }
 
-// Two states cover every surface: a lot still collecting (gate open, no bills)
-// and a locked lot (bills, member sheets, checkout). Both are built by the real
-// engine, so the screens match what the app actually renders.
-function seeded(orders) {
+// One builder covers every surface the app can show: orders with their caps, an
+// optional automatic lock once the target is full, then payments.
+function build({ orders = [], pay = [] } = {}) {
   const lots = {};
   for (const l of LOTS) lots[l.id] = resetLot(JSON.parse(JSON.stringify(l)));
   const now = new Date().toISOString();
   let rice = lots.rice;
-  for (const [memberId, qty] of orders) rice = reduceLot(rice, { type: 'order', memberId, qty }, now).lot;
+  for (const o of orders) rice = reduceLot(rice, { type: 'order', ...o }, now).lot;
+  for (const memberId of pay) rice = reduceLot(rice, { type: 'pay', memberId, method: 'transfer' }, now).lot;
   return JSON.stringify({ lots: { ...lots, rice }, activeLotId: 'rice' });
 }
 
+const ORDERS_COLLECTING = [
+  { memberId: 'amaka', qty: 2 },
+  { memberId: 'tunde', qty: 2 },
+  { memberId: 'ngozi', qty: 2 },
+  { memberId: 'bola', qty: 2 },
+];
+const ORDERS_LOCKED = [
+  { memberId: 'amaka', qty: 2 },
+  { memberId: 'tunde', qty: 2 },
+  { memberId: 'ngozi', qty: 2 },
+  { memberId: 'chidi', qty: 2 },
+  { memberId: 'yemi', qty: 2 },
+];
+
 export const STATES = {
-  collecting: () => seeded([['amaka', 2], ['tunde', 2], ['ngozi', 2], ['bola', 2]]),
-  locked: () => seeded([['amaka', 2], ['tunde', 2], ['ngozi', 2], ['chidi', 2], ['yemi', 2]]),
+  empty: () => build(),
+  collecting: () => build({ orders: ORDERS_COLLECTING }),
+  // a household whose cap sits under the current price: the gate holds the line
+  capBlocked: () => build({ orders: [{ memberId: 'amaka', qty: 2, capPerUnit: 56000 }, { memberId: 'tunde', qty: 2 }] }),
+  locked: () => build({ orders: ORDERS_LOCKED }),
+  allPaid: () => build({ orders: ORDERS_LOCKED, pay: ['amaka', 'tunde', 'ngozi', 'chidi', 'yemi'] }),
 };
 
 export async function launch() {
@@ -70,6 +88,9 @@ const clickText = (page, text) =>
     el.click();
   }, text);
 
+// Every screen the app can show, reached the way a person would reach it.
+const openMember = (index) => (p) => p.evaluate((i) => document.querySelectorAll('.house-card')[i].click(), index);
+
 // The member sheet only offers a checkout for a household that still owes, so
 // walk the houses until one does.
 async function openUnpaidMember(page) {
@@ -85,20 +106,27 @@ async function openUnpaidMember(page) {
   throw new Error('no unpaid household to open a checkout for');
 }
 
-// Every screen the app can show. `reach` walks there like a person would.
+const openOrderSheet = (p) => clickText(p, '+ Add order');
+
 export const SCREENS = [
   { name: 'landing', hash: '#/' },
+  { name: 'board empty', hash: '#/app', state: 'empty' },
   { name: 'board collecting', hash: '#/app', state: 'collecting' },
+  { name: 'board cap blocked', hash: '#/app', state: 'capBlocked' },
   { name: 'board locked', hash: '#/app', state: 'locked' },
-  { name: 'bills', hash: '#/app', state: 'locked', reach: (p) => clickText(p, 'Bills') },
-  { name: 'group', hash: '#/app', state: 'locked', reach: (p) => clickText(p, 'Group') },
-  { name: 'order sheet', hash: '#/app', state: 'collecting', reach: (p) => clickText(p, '+ Add order') },
+  { name: 'bills empty', hash: '#/app', state: 'collecting', reach: (p) => clickText(p, 'Bills') },
+  { name: 'bills with bills to pay', hash: '#/app', state: 'locked', reach: (p) => clickText(p, 'Bills') },
+  { name: 'bills all paid', hash: '#/app', state: 'allPaid', reach: (p) => clickText(p, 'Bills') },
+  { name: 'group collecting', hash: '#/app', state: 'collecting', reach: (p) => clickText(p, 'Group') },
+  { name: 'group locked', hash: '#/app', state: 'locked', reach: (p) => clickText(p, 'Group') },
+  { name: 'group all paid', hash: '#/app', state: 'allPaid', reach: (p) => clickText(p, 'Group') },
+  { name: 'order sheet', hash: '#/app', state: 'collecting', reach: openOrderSheet },
   {
     name: 'order sheet with a bad cap',
     hash: '#/app',
     state: 'collecting',
     reach: async (p) => {
-      await clickText(p, '+ Add order');
+      await openOrderSheet(p);
       await sleep(250);
       const input = await p.$('.sheet .cap-input input');
       await input.click();
@@ -109,14 +137,48 @@ export const SCREENS = [
       await sleep(200);
     },
   },
-  { name: 'member sheet', hash: '#/app', state: 'locked', reach: openUnpaidMember },
+  { name: 'member sheet with an order', hash: '#/app', state: 'collecting', reach: openMember(0) },
   {
-    name: 'checkout sheet',
+    name: 'cancel confirm',
+    hash: '#/app',
+    state: 'collecting',
+    reach: async (p) => {
+      await openMember(0)(p);
+      await sleep(300);
+      await clickText(p, "Cancel this household's order");
+    },
+  },
+  { name: 'member sheet paid household', hash: '#/app', state: 'locked', reach: openMember(0) },
+  {
+    name: 'checkout by transfer',
     hash: '#/app',
     state: 'locked',
     reach: async (p) => {
       await openUnpaidMember(p);
       await clickText(p, 'Open demo checkout');
+    },
+  },
+  {
+    name: 'checkout by card',
+    hash: '#/app',
+    state: 'locked',
+    reach: async (p) => {
+      await openUnpaidMember(p);
+      await clickText(p, 'Open demo checkout');
+      await sleep(300);
+      await p.evaluate(() => document.querySelectorAll('.sheet .method')[1].click());
+    },
+  },
+  {
+    name: 'checkout done',
+    hash: '#/app',
+    state: 'locked',
+    reach: async (p) => {
+      await openUnpaidMember(p);
+      await clickText(p, 'Open demo checkout');
+      await sleep(300);
+      await clickText(p, 'Pay ₦');
+      await sleep(1600);
     },
   },
 ];

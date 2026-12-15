@@ -181,6 +181,7 @@ export function Sheet({ open, onClose, title, kicker, children, wide = false }) 
     <div className="sheet-scrim" onClick={onClose} role="presentation">
       <div
         className={`sheet ${wide ? 'sheet-wide' : ''}`}
+        data-surface="light"
         role="dialog"
         aria-modal="true"
         aria-label={title}

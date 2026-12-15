@@ -63,7 +63,7 @@ export default function Landing({ onEnter }) {
           </div>
         </div>
 
-        <div className="hero-board" aria-label="Sample price movement and a price cap">
+        <div className="hero-board" data-surface="light" aria-label="Sample price movement and a price cap">
           <div className="hero-board-top">
             <span className="eyebrow">Rice · 50 kg bag</span>
             <span className="pill pill-open">

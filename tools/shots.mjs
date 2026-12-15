@@ -63,6 +63,10 @@ function stateFor(kind) {
     ORDER('ngozi', 2),
     ORDER('bola', 2),
   ];
+  if (kind === 'partial') {
+    lots.rice = apply(lots.rice, [ORDER('amaka', 2), ORDER('tunde', 1)]);
+    return { lots, activeLotId: 'rice' };
+  }
   if (kind === 'mid') {
     lots.rice = apply(lots.rice, mid);
     return { lots, activeLotId: 'rice' };
@@ -184,6 +188,23 @@ async function main() {
   await shoot('09-board-desktop', { state: stateFor('mid'), width: 1280, height: 900 });
   await shoot('10-board-landscape', { state: stateFor('mid'), width: 844, height: 390 });
   await shoot('11-landing-desktop', { hash: '#/', state: stateFor('empty'), width: 1280, height: 900, full: true });
+
+  await shoot('15-household-cancel', {
+    state: stateFor('partial'),
+    act: async (page) => {
+      await page.evaluate(() => document.querySelectorAll('.house-card')[0]?.click());
+    },
+  });
+  await shoot('16-cancel-confirm', {
+    state: stateFor('partial'),
+    act: async (page) => {
+      await page.evaluate(() => document.querySelectorAll('.house-card')[0]?.click());
+      await new Promise((r) => setTimeout(r, 400));
+      await page.evaluate(() => {
+        [...document.querySelectorAll('.sheet button')].find((b) => b.textContent.includes("Cancel this household's order"))?.click();
+      });
+    },
+  });
 
   await browser.close();
   server.close();

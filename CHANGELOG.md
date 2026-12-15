@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.4
+
+Fifth audit round. Two buttons were invisible in the household sheet, and the reason was
+the same shape of mistake as the previous rounds: a colour exception tied to one
+container, so a container that looked the same did not get it.
+
+- "Cancel this household's order" was 1.0:1 in the member sheet and "No, keep it" was
+  1.1:1 in the cancel card. Both are readable now. `.btn-ghost` took cream ink for dark
+  surfaces, and the only exception was `.card`, which a sheet is not.
+- The fix is not another exception. Colour that depends on the background now comes from
+  surface variables: a container declares `data-surface="light"` or `data-surface="dark"`
+  once, everything inside inherits it, and a dark block nested in a light card
+  re-declares it for its own subtree. There is no list of containers to keep in step and
+  nothing wins by being later in the file. Buttons, ghost buttons, links, icon buttons and
+  labels all read from it.
+- "Yes, cancel" was white on `--clay` at 3.81:1; it is `--clay-deep` at 5.57:1.
+- The sweep also found the household initials at 3.01:1 (purple avatar, 11.5px bold) and
+  4.49:1 (red). The avatar background is lighter now, and the worst hue in the seed
+  measures 4.90:1.
+- The checks cover 19 screens now, including a board with a broken cap, bills with
+  nothing to pay, bills all paid, a member sheet with an order, the cancel dialog and the
+  three checkout phases. `contrast-check` measures 735 pairs: 96 labels in 17 contexts,
+  626 buttons and links, 12 named pairs. `targets-check` measures 630 controls at
+  390x844 and 1280x900, none under 44x44.
+
 ## 0.2.3
 
 Fourth audit round. The last two rounds kept leaving a colour or a size rule that lost

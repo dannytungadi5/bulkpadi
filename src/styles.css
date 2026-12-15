@@ -33,6 +33,36 @@
   --pad: 16px;
 }
 
+/* ---------- surfaces ----------
+   Anything whose colour depends on what it sits on reads a surface variable.
+   A container declares its surface once, data-surface="light" or "dark", and
+   everything inside inherits it; a dark block nested in a light card re-declares
+   the variables for its own subtree, so nothing has to win by coming last in the
+   file. Adding a screen means marking its container, not adding an exception. */
+:root,
+[data-surface='dark'] {
+  --surface-label: var(--muted-light);
+  --surface-ink: var(--cream);
+  --surface-link: rgba(255, 246, 227, 0.86);
+  --surface-link-danger: #FFB49B;
+  --surface-ghost-border: rgba(255, 246, 227, 0.32);
+  --surface-ghost-hover: rgba(255, 246, 227, 0.1);
+  --surface-icon-bg: rgba(255, 246, 227, 0.14);
+  --surface-icon-hover: rgba(255, 246, 227, 0.22);
+}
+[data-surface='light'] {
+  /* 0.78 ink, not --muted: the sand gate card is darker than cream and 0.62
+     lands at 4.42:1 there, so one value has to clear the darkest light surface */
+  --surface-label: rgba(10, 31, 24, 0.78);
+  --surface-ink: var(--ink);
+  --surface-link: var(--forest-700);
+  --surface-link-danger: var(--clay-text);
+  --surface-ghost-border: rgba(10, 31, 24, 0.24);
+  --surface-ghost-hover: rgba(10, 31, 24, 0.06);
+  --surface-icon-bg: rgba(10, 31, 24, 0.08);
+  --surface-icon-hover: rgba(10, 31, 24, 0.16);
+}
+
 * { box-sizing: border-box; }
 
 html, body { margin: 0; padding: 0; }
@@ -70,24 +100,11 @@ a { color: inherit; }
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--muted-light);
+  color: var(--surface-label);
   margin: 0;
 }
-/* ---------- eyebrow colour: one list, one surface per rule ----------
-   Every rule below is scoped to the container that actually holds the label, so
-   two rules never fight over the same element and file order cannot decide the
-   colour. Light surfaces first, the dark blocks that sit inside them after.
-   Add a new surface to this list; do not patch a colour at the end of the file. */
-.card .eyebrow { color: var(--muted); }              /* cream cards */
-.sheet .eyebrow { color: var(--muted); }             /* cream sheets */
-.hero-board .eyebrow { color: var(--muted); }        /* cream hero card, landing page */
-.gate-head .eyebrow { color: rgba(10, 31, 24, 0.78); } /* gate header, on the sand card */
-.houses-card .eyebrow,
-.summary-card .eyebrow,
-.log-card .eyebrow,
-.bills-summary .eyebrow,
-.group-summary .eyebrow { color: var(--muted-light); } /* dark blocks */
-.gate-locked .eyebrow { color: var(--gold); }        /* dark block inside the gate card */
+/* the one label that is an accent rather than a surface colour */
+.gate-locked .eyebrow { color: var(--gold); }
 
 .muted { color: var(--muted); }
 .muted.small, .small { font-size: 12.5px; }
@@ -124,13 +141,12 @@ a { color: inherit; }
 .btn-primary:not(:disabled):hover { background: var(--gold-soft); }
 .btn-gold { background: var(--gold); color: var(--forest-950); }
 .btn-ghost {
-  background: transparent; color: var(--cream);
-  border: 1.5px solid rgba(255, 246, 227, 0.32);
+  background: transparent; color: var(--surface-ink);
+  border: 1.5px solid var(--surface-ghost-border);
 }
-.card .btn-ghost { color: var(--ink); border-color: rgba(10, 31, 24, 0.24); }
-.btn-ghost:hover { background: rgba(255, 246, 227, 0.1); }
-.card .btn-ghost:hover { background: rgba(10, 31, 24, 0.06); }
-.btn-danger { background: var(--clay); color: #fff; }
+.btn-ghost:hover { background: var(--surface-ghost-hover); }
+/* white on --clay was 3.81:1; --clay-deep is 5.57:1 */
+.btn-danger { background: var(--clay-deep); color: #fff; }
 .btn-block { width: 100%; }
 .btn-lg { padding: 15px 24px; font-size: 15.5px; }
 .btn-sm { padding: 9px 14px; font-size: 13px; }
@@ -138,17 +154,17 @@ a { color: inherit; }
 
 .icon-btn {
   width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
-  background: rgba(10, 31, 24, 0.08); color: var(--ink);
+  background: var(--surface-icon-bg); color: var(--surface-ink);
   display: inline-flex; align-items: center; justify-content: center;
 }
-.icon-btn:hover { background: rgba(10, 31, 24, 0.16); }
+.icon-btn:hover { background: var(--surface-icon-hover); }
 
 .link-btn {
   background: none; border: 0; padding: 0; cursor: pointer;
-  font: 600 12.5px/1 var(--body); color: var(--forest-600);
+  font: 600 12.5px/1 var(--body); color: var(--surface-link);
   text-decoration: underline; text-underline-offset: 3px;
 }
-.link-btn.danger { color: var(--clay-text); }
+.link-btn.danger { color: var(--surface-link-danger); }
 
 
 /* money: one family for the symbol and the digits, so the naira sign sits right */
@@ -455,7 +471,7 @@ body.sheet-open { overflow: hidden; }
   width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
   display: grid; place-items: center;
   font: 700 11.5px/1 var(--body); letter-spacing: 0.02em;
-  background: hsl(var(--hue) 62% 52%); color: var(--forest-950);
+  background: hsl(var(--hue) 62% 68%); color: var(--forest-950);
   grid-row: span 2;
 }
 .house-name { font: 700 13.5px/1.2 var(--body); align-self: end; }
@@ -490,13 +506,10 @@ body.sheet-open { overflow: hidden; }
 .empty { padding: 14px 0 4px; }
 .empty p { font-size: 13px; color: var(--muted-light); max-width: 34ch; }
 .empty-actions { display: flex; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
-.houses-card .btn-ghost { color: var(--cream); border-color: rgba(255, 246, 227, 0.3); }
-.houses-card .btn-ghost:hover { background: rgba(255, 246, 227, 0.1); }
 
 /* ---------- agent log ---------- */
 .log-card { background: rgba(255, 246, 227, 0.05); border: 1.5px solid var(--line-light); }
 .log-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.log-head .link-btn { color: var(--muted-light); }
 .log-empty { font-size: 12.5px; color: var(--muted-light); }
 .log-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
 .log-item {
