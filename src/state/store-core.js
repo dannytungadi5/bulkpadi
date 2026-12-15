@@ -29,6 +29,38 @@ export function isValidLot(raw) {
   return true;
 }
 
+function normalizeActivityIds(lotId, activity) {
+  const prefix = `${lotId}-a`;
+  let max = 0;
+  for (const entry of activity) {
+    if (typeof entry?.id !== 'string' || !entry.id.startsWith(prefix)) continue;
+    const suffix = entry.id.slice(prefix.length);
+    if (!/^\d+$/.test(suffix)) continue;
+    const number = Number(suffix);
+    if (Number.isSafeInteger(number)) max = Math.max(max, number);
+  }
+
+  const seen = new Set();
+  let changed = false;
+  const normalized = activity.map((entry) => {
+    const id = typeof entry?.id === 'string' ? entry.id : '';
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      return entry;
+    }
+
+    changed = true;
+    let nextId;
+    do {
+      max += 1;
+      nextId = `${prefix}${max}`;
+    } while (seen.has(nextId));
+    seen.add(nextId);
+    return { ...entry, id: nextId };
+  });
+  return changed ? normalized : activity;
+}
+
 // Takes whatever was in storage and returns something the app can always render.
 export function sanitize(raw) {
   const fresh = buildInitial();
@@ -47,7 +79,7 @@ export function sanitize(raw) {
         ...saved,
         members: saved.members.map((m) => ({ ...m })),
         bills: Array.isArray(saved.bills) ? saved.bills.map((b) => ({ ...b })) : [],
-        activity: Array.isArray(saved.activity) ? saved.activity : [],
+        activity: normalizeActivityIds(base.id, Array.isArray(saved.activity) ? saved.activity : []),
         group: Array.isArray(saved.group) ? saved.group : [],
       };
     } else {

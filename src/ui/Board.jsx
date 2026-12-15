@@ -377,7 +377,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
           ) : (
             <ol className="log-list">
               {lot.activity.slice(0, 6).map((entry) => (
-                <li key={entry.id} className={`log-item ${entry.type}`}>
+                <li key={entry.id} data-log-id={entry.id} className={`log-item ${entry.type}`}>
                   <span className="log-icon" aria-hidden="true">
                     {ACTIVITY_ICON[entry.type] || '•'}
                   </span>

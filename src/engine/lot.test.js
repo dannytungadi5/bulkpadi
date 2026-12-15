@@ -119,6 +119,26 @@ test('lot locks when the target is full and every cap is met, then bills split',
   }
 });
 
+test('agent activity IDs stay unique across price breaks, follow-up actions, and auto-lock', () => {
+  let lot = freshLot();
+  for (const [type, memberId, qty] of [
+    ['order', 'amaka', 2],
+    ['order', 'tunde', 2],
+    ['order', 'ngozi', 2],
+    ['order', 'bola', 2],
+    ['cancel', 'bola'],
+    ['order', 'chidi', 2],
+    ['order', 'yemi', 2],
+  ]) {
+    lot = reduceLot(lot, { type, memberId, qty }, T).lot;
+  }
+
+  const ids = lot.activity.map((entry) => entry.id);
+  assert.equal(lot.activity.length, 13);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(lot.lock, 'the final order still auto-locks');
+});
+
 test('payment status changes and totals follow', () => {
   let lot = freshLot();
   lot = order(lot, 'amaka', 2).lot;

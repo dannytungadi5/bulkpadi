@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve, launch, STATES } from './harness.mjs';
+import { reduceLot } from '../src/engine/lot.js';
+import { buildInitial, STORAGE_KEY } from '../src/state/store-core.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = process.env.SHOT_DIR || path.join(here, '..', 'shots');
@@ -33,7 +35,98 @@ async function open(hash, { state, width = 390, height = 844 } = {}) {
   return page;
 }
 
+async function inspectActivity(page, lotId) {
+  return page.evaluate(({ key, id }) => {
+    const saved = JSON.parse(window.localStorage.getItem(key));
+    const lot = saved.lots[id];
+    const entries = lot.activity || [];
+    const ids = entries.map((entry) => entry.id);
+    const rows = [...document.querySelectorAll('.log-card .log-list .log-item')].map((row) => ({
+      id: row.getAttribute('data-log-id'),
+      text: row.querySelector('.log-text')?.textContent.trim() || '',
+    }));
+    const expected = entries.slice(0, 6);
+    const chronological = entries.every((entry, index) => {
+      if (!index) return Number.isFinite(Date.parse(entry.at));
+      return Number.isFinite(Date.parse(entry.at)) && Date.parse(entries[index - 1].at) >= Date.parse(entry.at);
+    });
+    return {
+      eventCount: entries.length,
+      rowCount: rows.length,
+      expectedVisibleCount: expected.length,
+      uniqueIds: ids.every((value) => typeof value === 'string' && value.length > 0) && new Set(ids).size === ids.length,
+      chronological,
+      visibleRowsMatch: rows.length === expected.length && rows.every((row, index) => row.id === expected[index].id && row.text === expected[index].text),
+      locked: Boolean(lot.lock),
+      ids,
+    };
+  }, { key: STORAGE_KEY, id: lotId });
+}
+
+async function checkActivityLog(page, lotId, expectedEvents, label) {
+  const result = await inspectActivity(page, lotId);
+  check(
+    `${label}: expected event count is recorded`,
+    result.eventCount === expectedEvents && result.locked,
+    `${result.eventCount} events, locked=${result.locked}`,
+  );
+  check(
+    `${label}: IDs are unique and events are chronological`,
+    result.uniqueIds && result.chronological,
+    `${new Set(result.ids).size}/${result.ids.length} unique IDs, chronological=${result.chronological}`,
+  );
+  check(
+    `${label}: visible rows match the latest events once and in order`,
+    result.rowCount === Math.min(expectedEvents, 6) && result.rowCount === result.expectedVisibleCount && result.visibleRowsMatch,
+    `${result.rowCount} rows for ${result.expectedVisibleCount} visible events`,
+  );
+  return result;
+}
+
+function manualGarriState() {
+  const state = buildInitial();
+  state.activeLotId = 'garri';
+  let lot = { ...state.lots.garri, autoLock: false };
+  for (const memberId of ['amaka', 'tunde', 'ngozi', 'bola']) {
+    lot = reduceLot(lot, { type: 'order', memberId, qty: 2 }, '2026-12-15T13:00:00.000Z').lot;
+  }
+  state.lots.garri = lot;
+  return JSON.stringify(state);
+}
+
 const shot = (page, name) => page.screenshot({ path: path.join(outDir, name), fullPage: false });
+
+// The demo exercises multiple events from one action and consecutive price breaks.
+{
+  const page = await open('#/app', { state: STATES.empty(), width: 1280, height: 720 });
+  await page.evaluate(() => document.querySelector('.demo-btn').click());
+  await page.waitForFunction(() => {
+    const button = document.querySelector('.demo-btn');
+    return button && !button.disabled;
+  }, { timeout: 30000 });
+  await sleep(250);
+  await checkActivityLog(page, 'rice', 13, 'Run demo');
+  await page.evaluate(() => document.querySelector('.log-card').scrollIntoView({ block: 'center' }));
+  await sleep(250);
+  await shot(page, '40-agent-log-run-demo.png');
+  await page.close();
+}
+
+// A manual lock after two price breaks must also get a new event ID.
+{
+  const page = await open('#/app', { state: manualGarriState(), width: 1280, height: 720 });
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => /lock/i.test(item.textContent));
+    if (!button) throw new Error('manual lock button is missing');
+    button.click();
+  });
+  await sleep(400);
+  await checkActivityLog(page, 'garri', 7, 'Manual Garri lock');
+  await page.evaluate(() => document.querySelector('.log-card').scrollIntoView({ block: 'center' }));
+  await sleep(250);
+  await shot(page, '41-agent-log-garri-lock.png');
+  await page.close();
+}
 
 // WAJIB 1: pick a lot on the board, come back to the landing page, and the card has
 // to be that lot: label, prices, tier count and cap story.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+The agent log now shows each event once and in order, and repairs duplicate IDs in saved logs.
+
 ## 0.3.3
 
 Updated product wording and renamed the privacy check script.

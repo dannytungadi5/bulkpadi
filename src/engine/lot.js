@@ -110,8 +110,21 @@ export function computeLot(lot) {
   };
 }
 
+function nextActivityId(lot) {
+  const prefix = `${lot.id}-a`;
+  let max = 0;
+  for (const entry of lot.activity || []) {
+    if (typeof entry?.id !== 'string' || !entry.id.startsWith(prefix)) continue;
+    const suffix = entry.id.slice(prefix.length);
+    if (!/^\d+$/.test(suffix)) continue;
+    const number = Number(suffix);
+    if (Number.isSafeInteger(number)) max = Math.max(max, number);
+  }
+  return `${prefix}${max + 1}`;
+}
+
 function logActivity(lot, type, text, at) {
-  return [{ id: `${lot.id}-a${(lot.seq || 0) + 1}`, type, text, at }, ...(lot.activity || [])].slice(0, 60);
+  return [{ id: nextActivityId(lot), type, text, at }, ...(lot.activity || [])].slice(0, 60);
 }
 
 function logGroup(lot, from, text, at, tone = 'neutral') {

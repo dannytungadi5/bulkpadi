@@ -125,6 +125,23 @@ test('a good saved state survives the round trip', () => {
   assert.equal(computeLot(reloaded.lots.rice).unitPrice, 62000);
 });
 
+test('sanitize repairs duplicate or missing activity IDs without changing event content or order', () => {
+  const state = buildInitial();
+  state.lots.rice.activity = [
+    { id: 'rice-a9', type: 'order', text: 'first event', at: '2026-12-15T10:00:00.000Z' },
+    { id: 'rice-a9', type: 'price', text: 'second event', at: '2026-12-15T10:00:01.000Z' },
+    { id: 'rice-a11', type: 'lock', text: 'third event', at: '2026-12-15T10:00:02.000Z' },
+    { type: 'pay', text: 'fourth event', at: '2026-12-15T10:00:03.000Z' },
+  ];
+
+  const { state: repaired } = sanitize({ lots: state.lots, activeLotId: 'rice' });
+  const activity = repaired.lots.rice.activity;
+  assert.equal(new Set(activity.map((entry) => entry.id)).size, activity.length);
+  assert.deepEqual(activity.map((entry) => entry.text), ['first event', 'second event', 'third event', 'fourth event']);
+  assert.deepEqual(activity.map((entry) => entry.at), state.lots.rice.activity.map((entry) => entry.at));
+  assert.ok(activity.every((entry) => typeof entry.id === 'string' && entry.id.length > 0));
+});
+
 test('broken JSON is survivable', () => {
   const { state } = parseStored('{"lots": ');
   assert.equal(computeLot(state.lots.rice).totalQty, 0);
