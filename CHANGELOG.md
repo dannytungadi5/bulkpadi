@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.3
+
+Fourth audit round. The last two rounds kept leaving a colour or a size rule that lost
+to an older rule with the same specificity, so this round also removes the place where
+that could happen.
+
+- The "LOCKED" label inside the dark block of the price pact had gone to 1.13:1: the
+  rule added for the card header in 0.2.2 came later in the file and won. Every label
+  colour now lives in one list at the top of the stylesheet, each rule scoped to the
+  container that holds the label, so no two rules compete for the same element. The
+  label is gold on the dark block again, 7.97:1.
+- The "Pay" button on a bill row was still 40px because a bill-row rule overrode the
+  shared size. Control sizes now live in one list too; the button is 44px.
+- The sweep found four more targets under 44px that no audit had listed: the brand link
+  home (30px), the agent auto-lock toggle (21px, checkbox 15px), the household chips in
+  the order sheet (36px) and the cap field (27px). All are 44px now, the checkbox 20px.
+- `tools/contrast-check.mjs` no longer checks a hand-written list of labels: it walks
+  every `.eyebrow` on every screen and reports the count. 51 label instances across 9
+  screens and 16 label contexts, plus 13 named pairs, all pass.
+- `tools/targets-check.mjs` measures every control on those 9 screens at 390x844 and
+  1280x900: 316 controls, none under 44x44. Text links inside a sentence are listed as
+  exempt, which is what the changelog says they are.
+
 ## 0.2.2
 
 Third audit round.

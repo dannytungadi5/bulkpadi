@@ -1,98 +1,81 @@
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import puppeteer from 'puppeteer-core';
-import { LOTS } from '../src/engine/seed.js';
-import { reduceLot, resetLot } from '../src/engine/lot.js';
+// Contrast check. Two halves:
+//   1. a sweep of EVERY .eyebrow on EVERY screen the app can show, so a label
+//      colour can never regress quietly in a context nobody listed;
+//   2. a short list of named non-eyebrow pairs that the audits found weak.
+// Exits non-zero if any pair misses its floor.
+import { serve, launch, openScreen, SCREENS, CONTRAST_FN } from './harness.mjs';
 
-const lots = {};
-for (const l of LOTS) lots[l.id] = resetLot(JSON.parse(JSON.stringify(l)));
-let cur = lots.rice;
-const now = new Date().toISOString();
-for (const [m, q] of [['amaka', 2], ['tunde', 2], ['ngozi', 2], ['bola', 2]]) cur = reduceLot(cur, { type: 'order', memberId: m, qty: q }, now).lot;
-const mid = JSON.stringify({ lots: { ...lots, rice: cur }, activeLotId: 'rice' });
-const lockedLots = { ...lots, rice: resetLot(JSON.parse(JSON.stringify(LOTS.find((l) => l.id === 'rice')))) };
-let locked = lockedLots.rice;
-for (const [m, q] of [['amaka', 2], ['tunde', 2], ['ngozi', 2], ['chi' + 'di', 2], ['yemi', 2]]) locked = reduceLot(locked, { type: 'order', memberId: m, qty: q }, now).lot;
-const lockedState = JSON.stringify({ lots: { ...lockedLots, rice: locked }, activeLotId: 'rice' });
-const seeded = mid;
+const contrast = (page, sel) => page.evaluate(new Function('sel', `const f = ${CONTRAST_FN}; const el = document.querySelector(sel); return el ? f(el) : null;`), sel);
 
-const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
-const server = http.createServer((req, res) => {
-  let f = path.join(dist, req.url === '/' ? 'index.html' : decodeURIComponent(req.url.split('?')[0]));
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, 'index.html');
-  res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' });
-  fs.createReadStream(f).pipe(res);
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const port = server.address().port;
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
-
-const targets = [
-  ['#/app', '.log-card .eyebrow'],
-  ['#/app', '.board-source'],
-  ['#/app', '.gate-foot'],
-  ['#/app', '.cap-chip'],
-  ['#/app', '.house-bags'],
-  ['#/app', '.progress-gap'],
-  ['#/', '.hero-num.was'],
-  ['#/', '.hero-pact-tag'],
-  ['#/app', '.bubble-time'],
-  ['#/app', '.gate-card .eyebrow'],
-  ['#/app', '.auto-lock'],
-  ['#/app', '.houses-head .btn-gold', 'locked'],
-  ['#/', '.hero-board .eyebrow'],
-  ['#/', '.hero-board-foot'],
-  ['#/', '.foot-note'],
+const NAMED = [
+  ['board collecting', '.board-source'],
+  ['board collecting', '.gate-foot'],
+  ['board collecting', '.auto-lock'],
+  ['board collecting', '.cap-chip'],
+  ['board collecting', '.house-bags'],
+  ['board collecting', '.progress-gap'],
+  ['board locked', '.houses-head .btn-gold'],
+  ['board locked', '.gate-locked p'],
+  ['landing', '.hero-num.was'],
+  ['landing', '.hero-pact-tag'],
+  ['landing', '.hero-board-foot'],
+  ['landing', '.foot-note'],
+  ['group', '.bubble-time'],
 ];
 
-for (const [hash, sel, variant] of targets) {
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 900 });
-  if (hash === '#/app') await page.evaluateOnNewDocument((v) => localStorage.setItem('bulkpadi.state.v1', v), variant === 'locked' ? lockedState : seeded);
-  await page.goto(`http://127.0.0.1:${port}/${hash}`, { waitUntil: 'networkidle0' });
-  await new Promise((r) => setTimeout(r, 250));
-  if (sel.includes('bubble')) {
-    await page.evaluate(() => [...document.querySelectorAll('.tab')].find((b) => b.textContent.includes('Group'))?.click());
-    await new Promise((r) => setTimeout(r, 300));
+const fails = [];
+const report = (ok, line) => {
+  if (!ok) fails.push(line);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${line}`);
+};
+
+const { port, close } = await serve();
+const browser = await launch();
+const byName = Object.fromEntries(SCREENS.map((s) => [s.name, s]));
+
+// 1. every eyebrow, everywhere
+let eyebrowCount = 0;
+const eyebrowContexts = new Set();
+for (const screen of SCREENS) {
+  const page = await openScreen(browser, port, screen);
+  if (screen.name.includes('bad cap')) {
+    const err = await page.evaluate(() => document.querySelector('.sheet .field-error')?.textContent || '');
+    report(Boolean(err), `order sheet with a bad cap: the error state is really on (${JSON.stringify(err.slice(0, 40))})`);
   }
-  const result = await page.evaluate((selector) => {
-    const el = document.querySelector(selector);
-    if (!el) return null;
-    const parse = (c) => {
-      const m = c.match(/rgba?\(([^)]+)\)/);
-      if (!m) return null;
-      const parts = m[1].split(',').map(Number);
-      return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
-    };
-    const bgOf = (node) => {
-      let cur = node;
-      while (cur) {
-        const c = parse(getComputedStyle(cur).backgroundColor);
-        if (c && c.a > 0.6) return c;
-        cur = cur.parentElement;
-      }
-      return { r: 7, g: 33, b: 26, a: 1 };
-    };
-    const fg = parse(getComputedStyle(el).color);
-    const bg = bgOf(el);
-    const blend = (f, b) => ({ r: f.a * f.r + (1 - f.a) * b.r, g: f.a * f.g + (1 - f.a) * b.g, b: f.a * f.b + (1 - f.a) * b.b });
-    const mix = blend(fg, bg);
-    const lin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-    const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
-    const l1 = lum(mix), l2 = lum(bg);
-    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-    const size = parseFloat(getComputedStyle(el).fontSize);
-    const bold = Number(getComputedStyle(el).fontWeight) >= 700;
-    const large = size >= 24 || (bold && size >= 18.66);
-    return { ratio: Number(ratio.toFixed(2)), size, large, text: el.textContent.trim().slice(0, 24) };
-  }, sel);
-  if (!result) { console.log(`${sel}: not found`); await page.close(); continue; }
-  const min = result.large ? 3 : 4.5;
-  console.log(`${result.ratio >= min ? 'PASS' : 'FAIL'} ${sel} (${result.size}px${result.large ? ', large' : ''}) ${result.ratio}:1 min ${min} — "${result.text}"`);
+  const found = await page.evaluate(
+    new Function(`const f = ${CONTRAST_FN};
+      return [...document.querySelectorAll('.eyebrow')]
+        .filter((el) => el.getClientRects().length > 0)
+        .map((el) => f(el));`),
+  );
+  for (const r of found) {
+    eyebrowCount += 1;
+    eyebrowContexts.add(r.context);
+    report(r.ratio >= r.min, `eyebrow ${screen.name}: "${r.text}" in ${r.context} ${r.ratio}:1 (min ${r.min}, ${r.size}px)`);
+  }
   await page.close();
 }
+
+// 2. the named pairs the audits found
+for (const [screenName, sel] of NAMED) {
+  const page = await openScreen(browser, port, byName[screenName]);
+  const r = await contrast(page, sel);
+  if (!r) {
+    report(false, `${screenName}: ${sel} not found`);
+  } else {
+    report(r.ratio >= r.min, `${screenName}: ${sel} ${r.ratio}:1 (min ${r.min}, ${r.size}px) — "${r.text}"`);
+  }
+  await page.close();
+}
+
 await browser.close();
-server.close();
+close();
+
+const pairs = eyebrowCount + NAMED.length + 1;
+console.log(`\nchecked ${pairs} pairs: ${eyebrowCount} eyebrow instances across ${SCREENS.length} screens and ${eyebrowContexts.size} label contexts, plus ${NAMED.length} named pairs`);
+console.log([...eyebrowContexts].sort().join('\n'));
+if (fails.length) {
+  console.error(`\n${fails.length} FAILED`);
+  process.exit(1);
+}
+console.log('\nall pairs pass');

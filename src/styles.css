@@ -73,7 +73,21 @@ a { color: inherit; }
   color: var(--muted-light);
   margin: 0;
 }
-.card .eyebrow { color: var(--muted); }
+/* ---------- eyebrow colour: one list, one surface per rule ----------
+   Every rule below is scoped to the container that actually holds the label, so
+   two rules never fight over the same element and file order cannot decide the
+   colour. Light surfaces first, the dark blocks that sit inside them after.
+   Add a new surface to this list; do not patch a colour at the end of the file. */
+.card .eyebrow { color: var(--muted); }              /* cream cards */
+.sheet .eyebrow { color: var(--muted); }             /* cream sheets */
+.hero-board .eyebrow { color: var(--muted); }        /* cream hero card, landing page */
+.gate-head .eyebrow { color: rgba(10, 31, 24, 0.78); } /* gate header, on the sand card */
+.houses-card .eyebrow,
+.summary-card .eyebrow,
+.log-card .eyebrow,
+.bills-summary .eyebrow,
+.group-summary .eyebrow { color: var(--muted-light); } /* dark blocks */
+.gate-locked .eyebrow { color: var(--gold); }        /* dark block inside the gate card */
 
 .muted { color: var(--muted); }
 .muted.small, .small { font-size: 12.5px; }
@@ -120,7 +134,7 @@ a { color: inherit; }
 .btn-block { width: 100%; }
 .btn-lg { padding: 15px 24px; font-size: 15.5px; }
 .btn-sm { padding: 9px 14px; font-size: 13px; }
-.btn-xs { padding: 9px 14px; font-size: 12.5px; min-height: 38px; }
+.btn-xs { padding: 9px 14px; font-size: 12.5px; }
 
 .icon-btn {
   width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
@@ -178,7 +192,7 @@ a { color: inherit; }
   max-width: 1120px; margin: 0 auto; padding: 10px var(--pad);
   display: flex; align-items: center; gap: 12px;
 }
-.topbar-brand { text-decoration: none; display: flex; }
+.topbar-brand { text-decoration: none; display: flex; align-items: center; min-height: 44px; }
 .topbar-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .topbar-group {
   font: 700 13px/1.2 var(--body); color: var(--cream);
@@ -264,7 +278,6 @@ body.sheet-open { overflow: hidden; }
 .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .sheet-head h2 { font-size: 24px; margin-top: 4px; }
 .sheet-lead { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; }
-.sheet .eyebrow { color: var(--muted); }
 @keyframes sheetUp { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
@@ -290,7 +303,7 @@ body.sheet-open { overflow: hidden; }
 
 .lot-switch { display: flex; gap: 6px; margin: 14px 0 4px; flex-wrap: wrap; }
 .lot-chip {
-  display: inline-flex; align-items: center; gap: 5px; min-height: 40px;
+  display: inline-flex; align-items: center; gap: 5px;
   border: 1.5px solid rgba(10, 31, 24, 0.16); background: transparent; color: var(--muted);
   border-radius: 999px; padding: 9px 14px; cursor: pointer;
   font: 700 12.5px/1 var(--body);
@@ -390,8 +403,8 @@ body.sheet-open { overflow: hidden; }
 .gate-card { background: var(--sand); border: 2px solid var(--forest-900); box-shadow: var(--shadow-soft); }
 .gate-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .gate-state { font: 700 10.5px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--forest-600); }
-.auto-lock { display: inline-flex; align-items: center; gap: 7px; font: 600 11.5px/1 var(--body); color: var(--muted); cursor: pointer; }
-.auto-lock input { width: 15px; height: 15px; accent-color: var(--forest-700); }
+.auto-lock { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font: 600 11.5px/1 var(--body); color: var(--muted); cursor: pointer; }
+.auto-lock input { width: 20px; height: 20px; accent-color: var(--forest-700); }
 
 .gate-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
 .gate-row {
@@ -415,7 +428,6 @@ body.sheet-open { overflow: hidden; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: var(--forest-800); color: var(--cream); border-radius: 15px; padding: 13px 14px;
 }
-.gate-locked .eyebrow { color: var(--gold); }
 .gate-locked p { font-size: 13px; margin-top: 4px; }
 .gate-locked p b { font-family: var(--mono); }
 .gate-locked-save { text-align: right; }
@@ -425,7 +437,6 @@ body.sheet-open { overflow: hidden; }
 
 /* ---------- households ---------- */
 .houses-card { background: var(--forest-800); color: var(--cream); border: 1.5px solid var(--line-light); }
-.houses-card .eyebrow { color: var(--muted-light); }
 .houses-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .houses-head h3 { font-size: 18px; margin-top: 3px; }
 .house-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
@@ -463,7 +474,7 @@ body.sheet-open { overflow: hidden; }
 .house-rest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
 .rest-chip {
   background: transparent; border: 1px dashed rgba(255, 246, 227, 0.4);
-  color: var(--muted-light); border-radius: 999px; padding: 10px 14px; cursor: pointer; min-height: 40px;
+  color: var(--muted-light); border-radius: 999px; padding: 10px 14px; cursor: pointer;
   font: 600 11.5px/1 var(--body);
 }
 .rest-chip.out { color: #FFB49B; border-color: rgba(224, 85, 47, 0.45); }
@@ -504,7 +515,6 @@ body.sheet-open { overflow: hidden; }
 /* ---------- bills ---------- */
 .bills-wrap { display: grid; gap: 14px; max-width: 720px; }
 .bills-summary { background: var(--forest-800); color: var(--cream); border: 1.5px solid var(--line-light); }
-.bills-summary .eyebrow { color: var(--muted-light); }
 .summary-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 6px 0 14px; }
 .summary-label { display: block; font: 600 10.5px/1.2 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-light); }
 .summary-value { display: block; font: 700 30px/1.05 var(--mono); letter-spacing: -0.04em; color: var(--gold); margin-top: 5px; }
@@ -584,7 +594,6 @@ body.sheet-open { overflow: hidden; }
 }
 .chat-input-note { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
 .group-summary { background: var(--forest-800); color: var(--cream); border: 1.5px solid var(--line-light); }
-.group-summary .eyebrow { color: var(--muted-light); }
 .group-summary p { font-size: 13px; margin-top: 6px; color: var(--cream); }
 .group-summary b { font-family: var(--mono); color: var(--gold); }
 
@@ -594,7 +603,7 @@ body.sheet-open { overflow: hidden; }
 .field-hint { display: block; font-size: 12px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
-  display: inline-flex; align-items: center; gap: 5px; min-height: 44px;
+  display: inline-flex; align-items: center; gap: 5px;
   border: 1.5px solid rgba(10, 31, 24, 0.16); background: transparent; color: var(--ink);
   border-radius: 999px; padding: 10px 15px; cursor: pointer; font: 600 13px/1 var(--body);
 }
@@ -607,10 +616,10 @@ body.sheet-open { overflow: hidden; }
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 .stepper-value { min-width: 46px; text-align: center; font: 700 19px/1 var(--mono); }
-.cap-input { display: flex; align-items: center; gap: 6px; background: rgba(10, 31, 24, 0.06); border-radius: 12px; padding: 10px 14px; }
+.cap-input { display: flex; align-items: center; gap: 6px; min-height: 44px; background: rgba(10, 31, 24, 0.06); border-radius: 12px; padding: 10px 14px; }
 .cap-input span { font: 700 16px/1 var(--mono); color: var(--muted); }
 .cap-input input {
-  flex: 1; border: 0; background: transparent; outline: none;
+  flex: 1; border: 0; background: transparent; outline: none; min-height: 44px;
   font: 700 19px/1 var(--mono); color: var(--ink); width: 100%;
   font-variant-numeric: tabular-nums;
 }
@@ -795,7 +804,6 @@ body.sheet-open { overflow: hidden; }
 
 /* ---------- lot summary (after lock) ---------- */
 .summary-card { background: var(--forest-800); color: var(--cream); border: 1.5px solid var(--line-light); }
-.summary-card .eyebrow { color: var(--muted-light); }
 .summary-card h3 { font-size: 19px; margin: 4px 0 14px; }
 .summary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .summary-stats > div { background: rgba(255, 246, 227, 0.06); border-radius: 13px; padding: 10px 12px; display: grid; gap: 4px; }
@@ -836,11 +844,14 @@ body.sheet-open { overflow: hidden; }
 .hero-pact-body { font-size: 11.5px; line-height: 1.45; color: rgba(10, 31, 24, 0.78); }
 .hero-pact-body b { font-family: var(--money); font-weight: 800; color: var(--ink); }
 
-/* ---------- audit fixes: touch targets, validation, contrast, layout ---------- */
-.btn { min-height: 44px; }
-.btn-sm { min-height: 40px; }
+/* ---------- audit fixes: validation, contrast, layout ---------- */
+
+/* every control that is not a text link is at least 44px, in one list, so a
+   context rule cannot quietly win and shrink a button back down */
+.btn, .btn-sm, .btn-xs, .chip, .lot-chip, .rest-chip, .link-btn { min-height: 44px; }
+.link-btn { display: inline-flex; align-items: center; }
+.icon-btn { width: 44px; height: 44px; }
 .tab { min-height: 56px; }
-.bill-row .btn-xs { min-height: 40px; }
 
 .tab-add:disabled { cursor: not-allowed; }
 .tab-add:disabled .tab-add-mark { background: rgba(255, 246, 227, 0.16); color: var(--muted-light); box-shadow: none; }
@@ -878,21 +889,11 @@ body.sheet-open { overflow: hidden; }
   .summary-card { grid-column: 1; }
 }
 
-/* N3: the agent log card is dark, so its label needs light ink */
-.log-card .eyebrow { color: var(--muted-light); }
-
 /* N4: three small texts that were under the contrast floor */
 .bubble-time { font-size: 11px; color: var(--muted); }
 .chat-row.agent .bubble-time { color: rgba(255, 246, 227, 0.74); }
 .hero-num.was { color: rgba(10, 31, 24, 0.55); }
 .hero-pact-tag { background: var(--clay-text); font-size: 10.5px; }
-
-/* N5: touch targets actually at 44px, matching the changelog */
-.lot-chip { min-height: 44px; }
-.rest-chip { min-height: 44px; }
-.btn-xs { min-height: 44px; }
-.icon-btn { width: 44px; height: 44px; }
-.link-btn { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* N7: a bill for an order that cannot be sent is not a number */
 .preview.is-placeholder b { color: var(--muted); }
@@ -911,11 +912,7 @@ body.sheet-open { overflow: hidden; }
 
 /* ---------- audit round 3 ---------- */
 
-/* M1: the hero board is not a .card, so its label was cream on cream (1:1) */
-.hero-board .eyebrow { color: var(--muted); }
-
-/* M2: the gate card sits on sand, where --muted lands at 4.42:1 */
-.gate-card .eyebrow { color: rgba(10, 31, 24, 0.78); }
+/* M2: the sand card needs ink darker than --muted for the auto-lock label */
 .auto-lock { color: rgba(10, 31, 24, 0.78); }
 
 /* M3: a disabled gold button has to still read as a state */
@@ -926,6 +923,3 @@ body.sheet-open { overflow: hidden; }
   box-shadow: none;
   border: 1.5px dashed rgba(10, 31, 24, 0.4);
 }
-
-/* M4: buttons and controls are 44px; text links follow their text size */
-.btn-sm { min-height: 44px; }
