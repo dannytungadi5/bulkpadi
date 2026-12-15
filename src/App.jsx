@@ -108,7 +108,7 @@ function Shell() {
           </button>
         </div>
         {state.demoNote && (
-          <div className="demo-note-bar" role="status">
+          <div className="demo-note-bar" role="status" data-surface="light">
             <span className="demo-dot" aria-hidden="true" />
             <span>{state.demoNote}</span>
           </div>
@@ -159,7 +159,7 @@ function Shell() {
       <Announcer message={announcement} />
 
       {state.notice && (
-        <div className={`toast ${state.notice.tone}`} role="status">
+        <div className={`toast ${state.notice.tone}`} role="status" data-surface="light">
           {state.notice.text}
         </div>
       )}

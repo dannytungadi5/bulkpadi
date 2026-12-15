@@ -45,7 +45,7 @@ export default function GroupFeed() {
             const agent = msg.from === 'BulkPadi';
             return (
               <li key={msg.id} className={`chat-row ${agent ? 'agent' : 'member'} tone-${msg.tone}`}>
-                <div className="bubble">
+                <div className="bubble" data-surface={agent ? 'dark' : 'light'}>
                   <span className="bubble-from">{msg.from}</span>
                   <p>{msg.text}</p>
                   <span className="bubble-time">{clockTime(msg.at)}</span>

@@ -210,14 +210,22 @@ export const CONTRAST_FN = `(el) => {
     const p = m[1].split(',').map(Number);
     return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
   };
+  // composite every background between the element and the page, so a 16% tint
+  // over cream is measured as the colour it actually is, not as cream
   const bgOf = (node) => {
+    const chain = [];
     let cur = node;
-    while (cur) {
-      const c = parse(getComputedStyle(cur).backgroundColor);
-      if (c && c.a > 0.6) return c;
+    while (cur && cur.nodeType === 1) {
+      chain.push(parse(getComputedStyle(cur).backgroundColor));
       cur = cur.parentElement;
     }
-    return { r: 7, g: 33, b: 26, a: 1 };
+    let bg = { r: 7, g: 33, b: 26, a: 1 };
+    for (let i = chain.length - 1; i >= 0; i -= 1) {
+      const c = chain[i];
+      if (!c || c.a === 0) continue;
+      bg = { r: c.a * c.r + (1 - c.a) * bg.r, g: c.a * c.g + (1 - c.a) * bg.g, b: c.a * c.b + (1 - c.a) * bg.b, a: 1 };
+    }
+    return bg;
   };
   const blend = (f, b) => ({ r: f.a * f.r + (1 - f.a) * b.r, g: f.a * f.g + (1 - f.a) * b.g, b: f.a * f.b + (1 - f.a) * b.b });
   const lin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -231,13 +239,18 @@ export const CONTRAST_FN = `(el) => {
   const size = parseFloat(cs.fontSize);
   const bold = Number(cs.fontWeight) >= 700;
   const large = size >= 24 || (bold && size >= 18.66);
-  const host = el.closest('section, .sheet, .gate-locked, .hero-board, .log-card, .card');
+  const host = el.closest('section, .sheet, .gate-locked, .hero-board, .log-card, .toast, .demo-note-bar, .bubble, .card');
+  const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(' ');
   return {
     ratio: Number(ratio.toFixed(2)),
     size,
     large,
     min: large ? 3 : 4.5,
-    text: el.textContent.trim().replace(/\\s+/g, ' ').slice(0, 30),
+    text: (own || el.textContent).trim().replace(/\\s+/g, ' ').slice(0, 30),
     context: host ? '.' + String(host.className).split(' ').filter(Boolean).join('.') : 'page',
+    tag: el.tagName.toLowerCase(),
+    cls: String(el.className || '').split(' ').filter(Boolean).slice(0, 2).join('.'),
+    isLabel: el.classList.contains('eyebrow'),
+    inControl: Boolean(el.closest('button, a[href], [role="button"], .tab, .link-btn, label.auto-lock')),
   };
 }`;

@@ -1,13 +1,14 @@
-// Contrast check. Three sweeps over every screen the app can show:
-//   1. every .eyebrow label, in whatever context it appears;
-//   2. every visible button, link and labelled control, since a button whose ink
-//      matches its surface is invisible but still "there" in the DOM;
-//   3. a short list of named non-interactive pairs the audits found weak.
-// Exits non-zero if any pair misses its floor.
+// Contrast check. Walks every screen the app can show and measures every element
+// that paints text, not a list of selectors and not only leaf nodes: the status
+// pill holds a dot element and its label, so a leaf-only sweep never measured it.
+// Backgrounds are composited through the whole chain, so a 16% tint is measured as
+// the colour it actually is.
+//
+// Also measures a short list of named pairs that are not text (rules, marks).
+// Exits non-zero if anything misses its floor.
 import { serve, launch, openScreen, SCREENS, CONTRAST_FN } from './harness.mjs';
 
 const withFn = (body) => new Function(`const f = ${CONTRAST_FN}; ${body}`);
-
 const sweep = (page, body) => page.evaluate(withFn(body));
 
 const NAMED = [
@@ -35,9 +36,11 @@ const { port, close } = await serve();
 const browser = await launch();
 const byName = Object.fromEntries(SCREENS.map((s) => [s.name, s]));
 
-let eyebrows = 0;
-let controls = 0;
+let measured = 0;
+let labels = 0;
+let controlTexts = 0;
 const contexts = new Set();
+const seenContexts = new Set();
 
 for (const screen of SCREENS) {
   const page = await openScreen(browser, port, screen);
@@ -47,52 +50,28 @@ for (const screen of SCREENS) {
     report(Boolean(err), `${screen.name}: the error state is really on (${JSON.stringify(err.slice(0, 40))})`);
   }
 
-  const labels = await sweep(
+  const rows = await sweep(
     page,
-    `return [...document.querySelectorAll('.eyebrow')]
+    `return [...document.querySelectorAll('body *')]
       .filter((el) => el.getClientRects().length > 0)
-      .map((el) => f(el));`,
+      .filter((el) => !el.closest('[aria-hidden="true"]'))
+      .filter((el) => !el.closest('svg'))
+      .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+      .map((el) => f(el))
+      .filter((r) => r.text);`,
   );
-  for (const r of labels) {
-    eyebrows += 1;
-    contexts.add(r.context);
-    report(r.ratio >= r.min, `eyebrow ${screen.name}: "${r.text}" in ${r.context} ${r.ratio}:1 (min ${r.min}, ${r.size}px)`);
-  }
 
-  const interactive = await sweep(
-    page,
-    `const sel = 'button, a[href], [role="button"], label.auto-lock, .tab, .link-btn';
-    const seen = new Set();
-    const out = [];
-    // a control can paint several colours: the tab-add button draws its "+" on a
-    // gold circle and its label on the dark bar, so measure the elements that
-    // actually hold text, not just the button's own color
-    const textEls = (root) => {
-      const list = [];
-      const walk = (node) => {
-        const hasText = [...node.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
-        if (hasText) list.push(node);
-        for (const c of node.children) walk(c);
-      };
-      walk(root);
-      return list;
-    };
-    for (const el of document.querySelectorAll(sel)) {
-      if (seen.has(el)) continue;
-      seen.add(el);
-      if (!el.getClientRects().length) continue;
-      if (el.closest('[aria-hidden="true"]')) continue;
-      if (!el.textContent.trim()) continue;
-      for (const t of textEls(el)) {
-        const r = f(t);
-        if (r.text) out.push(r);
-      }
+  for (const r of rows) {
+    measured += 1;
+    if (r.isLabel) labels += 1;
+    if (r.inControl) controlTexts += 1;
+    contexts.add(r.context);
+    const kind = r.isLabel ? 'label' : r.inControl ? 'control' : 'text';
+    const key = `${r.context}|${r.cls}|${r.text}`;
+    if (!seenContexts.has(key)) {
+      seenContexts.add(key);
     }
-    return out;`,
-  );
-  for (const r of interactive) {
-    controls += 1;
-    report(r.ratio >= r.min, `control ${screen.name}: "${r.text}" in ${r.context} ${r.ratio}:1 (min ${r.min}, ${r.size}px)`);
+    report(r.ratio >= r.min, `${screen.name} · ${kind} <${r.tag}${r.cls ? '.' + r.cls : ''}> "${r.text}" in ${r.context} ${r.ratio}:1 (min ${r.min}, ${r.size}px)`);
   }
 
   await page.close();
@@ -110,10 +89,10 @@ await browser.close();
 close();
 
 console.log(
-  `\nchecked ${eyebrows + controls + NAMED.length + 1} pairs across ${SCREENS.length} screens: ` +
-    `${eyebrows} eyebrow labels in ${contexts.size} contexts, ${controls} buttons and links, ${NAMED.length} named pairs, 1 error-state assertion`,
+  `\nmeasured ${measured + NAMED.length + 1} pairs across ${SCREENS.length} screens: ` +
+    `${measured} text elements in ${contexts.size} contexts (${labels} labels, ${controlTexts} inside buttons and links), ` +
+    `${NAMED.length} named pairs, 1 error-state assertion`,
 );
-console.log([...contexts].sort().join('\n'));
 if (fails.length) {
   console.error(`\n${fails.length} FAILED`);
   process.exit(1);

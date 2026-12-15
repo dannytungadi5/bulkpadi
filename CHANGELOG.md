@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.5
+
+Sixth audit round. The status pill on the first screen was unreadable, and the reason it
+survived five rounds was in the check itself.
+
+- "Collecting" was 2.04:1: gold ink on the gold tint. It is 7.38:1 now, and the same
+  class carries "live board" on the landing hero. "Cap blocks lock" (5.13:1) and "Locked"
+  (6.34:1) were already fine.
+- The warning toast moved to `--clay-deep`, since white on `--clay` was 3.81:1.
+- The contrast sweep was measuring leaves and controls, so an element that holds a dot
+  plus its own text, like the pill, was never measured. It now measures every element
+  with a direct text node, and it composites backgrounds through the whole chain so a
+  16% tint is measured as the colour it is. That is 1650 text elements across 19 screens
+  in 21 contexts, plus 12 named pairs.
+- `.toast`, `.demo-note-bar` and the group bubbles now declare a surface like every other
+  container, so content added inside them later inherits the right ink.
+
 ## 0.2.4
 
 Fifth audit round. Two buttons were invisible in the household sheet, and the reason was
