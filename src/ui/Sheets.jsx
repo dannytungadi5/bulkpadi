@@ -126,7 +126,12 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
           <span className="stepper-value" aria-live="off">
             {bags}
           </span>
-          <button onClick={() => setBags((b) => Math.min(4, b + 1))} aria-label="One bag more">
+          <button
+            onClick={() => setBags((b) => Math.min(4, b + 1))}
+            aria-label="One bag more"
+            disabled={bags >= 4}
+            aria-disabled={bags >= 4}
+          >
             +
           </button>
         </div>
@@ -220,7 +225,12 @@ export function MemberSheet({ memberId, onClose, onPay }) {
                 −
               </button>
               <span className="stepper-value">{bags}</span>
-              <button onClick={() => setBags((b) => Math.min(4, b + 1))} aria-label="One bag more">
+              <button
+                onClick={() => setBags((b) => Math.min(4, b + 1))}
+                aria-label="One bag more"
+                disabled={bags >= 4}
+                aria-disabled={bags >= 4}
+              >
                 +
               </button>
             </div>

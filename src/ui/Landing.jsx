@@ -101,11 +101,19 @@ export default function Landing({ onEnter }) {
               <span className="hero-num now">{naira(best)}</span>
             </div>
           </div>
-          <div className="hero-steps" aria-hidden="true">
+          <span className="hero-steps-label" id="hero-steps-label">
+            Price per bag as the lot fills
+          </span>
+          <div className="hero-steps" role="group" aria-labelledby="hero-steps-label">
             {lot.tiers.map((tier, i) => (
-              <span key={tier.qty} className="hero-step" style={{ '--i': i }}>
+              <span
+                key={tier.qty}
+                className={`hero-step ${tier.qty === lot.targetQty ? 'is-target' : ''}`}
+                style={{ '--i': i }}
+              >
                 <b>{tier.qty}</b>
                 <small>{naira(tier.price)}</small>
+                {tier.qty === lot.targetQty && <em className="hero-step-tag">target</em>}
               </span>
             ))}
           </div>

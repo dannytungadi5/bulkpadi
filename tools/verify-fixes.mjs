@@ -287,6 +287,80 @@ for (const lotName of ['Beans', 'Garri', 'Rice']) {
   }
 }
 
+// FIX A: at four bags the plus is off, not silently useless.
+{
+  const page = await open('#/app', { state: STATES.empty() });
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '+ Add order').click());
+  await sleep(350);
+  const plus = () => page.evaluate(() => [...document.querySelectorAll('.sheet .stepper button')].find((b) => b.getAttribute('aria-label') === 'One bag more'));
+  for (let i = 0; i < 3; i += 1) {
+    await page.evaluate(() => [...document.querySelectorAll('.sheet .stepper button')].find((b) => b.getAttribute('aria-label') === 'One bag more').click());
+    await sleep(120);
+  }
+  const before = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.sheet .stepper button')].find((b) => b.getAttribute('aria-label') === 'One bag more');
+    const r = btn.getBoundingClientRect();
+    const cs = getComputedStyle(btn);
+    return {
+      bags: document.querySelector('.sheet .stepper-value').textContent.trim(),
+      disabled: btn.disabled,
+      aria: btn.getAttribute('aria-disabled'),
+      w: Math.round(r.width),
+      h: Math.round(r.height),
+      border: cs.borderStyle,
+      hint: document.querySelector('.sheet .field-hint')?.textContent.trim() || '',
+    };
+  });
+  await shot(page, '35-plus-disabled.png');
+  // a click on it must change nothing
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.sheet .stepper button')].find((b) => b.getAttribute('aria-label') === 'One bag more');
+    btn.click();
+    btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    btn.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }));
+  });
+  await sleep(200);
+  const afterClick = await page.evaluate(() => document.querySelector('.sheet .stepper-value').textContent.trim());
+  await page.evaluate(() => [...document.querySelectorAll('.sheet .stepper button')].find((b) => b.getAttribute('aria-label') === 'One bag fewer').click());
+  await sleep(200);
+  const afterMinus = await page.evaluate(() => document.querySelector('.sheet .stepper-value').textContent.trim());
+  check(
+    'the plus is off at four bags and does nothing when pressed',
+    before.bags === '4' && before.disabled && before.aria === 'true' && afterClick === '4' && before.h >= 44 && before.w >= 44,
+    `bags ${before.bags}, disabled ${before.disabled}, aria-disabled ${before.aria}, ${before.w}x${before.h}, border ${before.border}, after clicking ${afterClick}`,
+  );
+  check('the minus still works from four bags', afterMinus === '3', `after minus ${afterMinus}`);
+  check('the four-bag note is still shown', before.hint.includes('Four bags'), `"${before.hint}"`);
+  await page.close();
+}
+
+// FIX B: the tier row is labelled, and the target step carries a chip that moves.
+{
+  for (const [lotName, target] of [['Rice', '8'], ['Beans', '6']]) {
+    const page = await open('#/app', { state: STATES.collecting() });
+    await page.evaluate((name) => {
+      [...document.querySelectorAll('.lot-chip')].find((c) => c.textContent.trim().startsWith(name)).click();
+    }, lotName);
+    await sleep(300);
+    await page.evaluate(() => document.querySelector('.topbar-brand').click());
+    await sleep(500);
+    const info = await page.evaluate(() => ({
+      label: document.querySelector('.hero-steps-label')?.textContent.trim() || '',
+      tagged: [...document.querySelectorAll('.hero-step')]
+        .filter((s) => s.querySelector('.hero-step-tag'))
+        .map((s) => s.querySelector('b').textContent.trim()),
+      steps: [...document.querySelectorAll('.hero-step')].length,
+    }));
+    check(
+      `the ${lotName} hero labels the tier row and marks the ${target}-bag target`,
+      info.label.length > 0 && info.tagged.length === 1 && info.tagged[0] === target && info.steps === 4,
+      `label "${info.label}", chip on ${JSON.stringify(info.tagged)}, ${info.steps} steps`,
+    );
+    await shot(page, lotName === 'Rice' ? '36-hero-target-rice.png' : '37-hero-target-beans.png');
+    await page.close();
+  }
+}
+
 await browser.close();
 close();
 

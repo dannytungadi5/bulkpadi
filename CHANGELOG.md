@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.9
+
+Two low findings from the review of 0.2.8.
+
+- The plus button at four bags is disabled now, with `aria-disabled`, a dashed border and
+  the sand disabled fill so it reads as off rather than faded. Pressing it does nothing, the
+  minus still works from four bags, the button keeps its 44px target, and the "Four bags is
+  the most one household can order in this demo" note stays.
+- The hero card labels the tier row "Price per bag as the lot fills", and the step that
+  matches the lot's target carries a "target" chip. The chip follows the lot: 8 bags for
+  rice, 6 for beans. No number changed.
+
 ## 0.2.8
 
 Audit round seven. Six findings, and one correction to what 0.2.6 claimed.
