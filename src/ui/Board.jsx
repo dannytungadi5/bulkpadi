@@ -81,6 +81,8 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const capBlocked = d.capBreaches.length > 0;
+  // the household the gate is waiting on: the lowest cap breaks first
+  const blocker = capBlocked ? [...d.capBreaches].sort((a, b) => a.cap - b.cap)[0] : null;
   const gateTargetDetail = d.targetReached
     ? `${d.totalQty} of ${d.targetQty} bags in the lot`
     : `${d.totalQty} of ${d.targetQty} bags, ${d.shortfall} more needed`;
@@ -124,9 +126,20 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
                 <small>saved vs retail</small>
               </div>
             </div>
+          ) : capBlocked ? (
+            <div className="gate-block">
+              <button className="btn btn-primary btn-block" onClick={() => onOpenMember({ id: blocker.id })}>
+                Raise {blocker.name}'s cap ({naira(blocker.cap)})
+              </button>
+              <p className="gate-foot">
+                {d.capBreaches.length > 1
+                  ? `${d.capBreaches.length} households sit under the price. ${blocker.name} has the lowest cap, so start there: the gate opens once every cap fits.`
+                  : `${blocker.name} caps at ${naira(blocker.cap)} and the lot is at ${naira(d.unitPrice)}. Raise the cap and the gate can lock.`}
+              </p>
+            </div>
           ) : (
             <button className="btn btn-primary btn-block" disabled={!d.canLock} onClick={() => act({ type: 'lock' })}>
-              {d.canLock ? 'Lock lot & split bills' : capBlocked ? 'Holding the line on a cap' : 'Waiting for the target'}
+              {d.canLock ? 'Lock lot & split bills' : 'Waiting for the target'}
             </button>
           )}
           {!d.locked && (
@@ -182,9 +195,9 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
                 )}
               </span>
             </div>
-            <div className={`price-badge ${d.unitPrice < d.retailUnitPrice ? 'live' : ''}`}>
-              <span>{pct(1 - d.unitPrice / d.retailUnitPrice)}</span>
-              <small>off retail</small>
+            <div className={`price-badge ${d.totalQty > 0 && d.unitPrice < d.retailUnitPrice ? 'live' : ''}`}>
+              <span>{d.totalQty > 0 ? pct(1 - d.unitPrice / d.retailUnitPrice) : '—'}</span>
+              <small>{d.totalQty > 0 ? 'off retail' : 'no saving yet'}</small>
             </div>
           </div>
 
@@ -215,9 +228,9 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
         {d.locked && (
           <section className="card summary-card" data-surface="dark">
             <p className="eyebrow">Lot summary</p>
-            <h3>
+            <h2>
               {lot.name} · {lot.detail}
-            </h3>
+            </h2>
             <div className="summary-stats">
               <div>
                 <span>Bags in the lot</span>
@@ -256,9 +269,9 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
           <div className="houses-head">
             <div>
               <p className="eyebrow">Households</p>
-              <h3>
+              <h2>
                 {d.householdCount} in · {d.totalQty} {d.totalQty === 1 ? 'bag' : 'bags'}
-              </h3>
+              </h2>
             </div>
             <button
               className="btn btn-gold btn-sm"

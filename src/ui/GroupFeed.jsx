@@ -24,7 +24,7 @@ export default function GroupFeed() {
         <div className="group-head">
           <div>
             <h1 className="eyebrow">Group feed</h1>
-            <h3>{lot.groupName}</h3>
+            <h2>{lot.groupName}</h2>
           </div>
           <span className="group-count">
             {lot.members.length} in the group

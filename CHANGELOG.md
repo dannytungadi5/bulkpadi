@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.8
+
+Audit round seven. Six findings, and one correction to what 0.2.6 claimed.
+
+- Heading order: the board ran h1 then h2s only after this fix (it was h1 then h3 twice), and
+  the group feed ran h1, h3, h2. Both are in order now. The 0.2.6 line "headings run in order"
+  was wrong for those two screens. `tools/headings-check.mjs` now asserts one h1 and no
+  skipped level on every screen: 21 screens, 66 headings.
+- The household chips report their state with `aria-pressed`, like the lot chips already did,
+  so a screen reader can tell which household is picked.
+- The hero arrow was 2.23:1. It is 5.52:1 now, same size and position. The contrast sweep
+  now also measures aria-hidden text, which is how that arrow was missed: 2036 text
+  elements instead of 1853.
+- The blocked gate is no longer a dead button. It reads "Raise Ngozi's cap (₦54,000)" and
+  opens that household's card; when more than one cap blocks the lot it names the lowest
+  and says how many are under the price. From the blocked board, two taps and one new cap
+  value lock the lot.
+- The member card says so before you save: "Saving this locks the lot. Every cap fits at
+  ₦55,000 a bag", and the button becomes "Save and lock at ₦55,000". If auto-lock is off it
+  says the lot can lock and points at the board instead.
+- The four-bag ceiling explains itself in both order sheets.
+- "an 8-bag lot", and an empty lot shows a dash and "no saving yet" instead of "0% off retail".
+- The #/sources deep link lands at the top of the window: 0px at 390x844 and 20px at
+  1280x900, where the document runs out of scroll before the last 20px.
+
 ## 0.2.7
 
 The nav dock in landscape, from the review of 0.2.6.

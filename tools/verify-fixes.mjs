@@ -211,6 +211,82 @@ for (const lotName of ['Beans', 'Garri', 'Rice']) {
   await page.close();
 }
 
+// T4: the blocked gate offers the way out, and the way out ends in a locked lot.
+{
+  const page = await open('#/app', { state: STATES.collecting() });
+  const action = await page.evaluate(() => document.querySelector('.gate-block .btn')?.textContent.trim() || '');
+  check('the blocked gate names the household and its cap', action === "Raise Ngozi's cap (₦54,000)", `button "${action}"`);
+  await page.evaluate(() => document.querySelector('.gate-block .btn').scrollIntoView({ block: 'center' }));
+  await sleep(250);
+  await shot(page, '30-gate-action.png');
+
+  await page.evaluate(() => document.querySelector('.gate-block .btn').click());
+  await sleep(400);
+  const opened = await page.evaluate(() => ({
+    title: document.querySelector('.sheet h2')?.textContent.trim() || '',
+    cap: document.querySelector('.sheet .cap-input input')?.value || '',
+  }));
+  check('pressing it opens the household that blocks the lot', opened.title === 'Ngozi', `sheet "${opened.title}", cap field ${opened.cap}`);
+
+  await page.evaluate(() => {
+    const input = document.querySelector('.sheet .cap-input input');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(input, '56000');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await sleep(350);
+  const preview = await page.evaluate(() => ({
+    text: document.querySelector('.sheet .lock-preview')?.innerText.replace(/\s+/g, ' ') || '',
+    save: [...document.querySelectorAll('.sheet button')].map((b) => b.textContent.trim()).find((t) => t.startsWith('Save')) || '',
+  }));
+  check(
+    'raising the cap previews the lock before saving',
+    preview.text.includes('locks the lot') && preview.save.includes('Save and lock at ₦55,000'),
+    `"${preview.text.slice(0, 70)}", button "${preview.save}"`,
+  );
+  await shot(page, '31-lock-preview.png');
+
+  await page.evaluate(() => [...document.querySelectorAll('.sheet button')].find((b) => b.textContent.trim().startsWith('Save and lock')).click());
+  await sleep(500);
+  const locked = await page.evaluate(() => {
+    const s = JSON.parse(window.localStorage.getItem('bulkpadi.state.v1'));
+    return { lock: Boolean(s.lots.rice.lock), qty: s.lots.rice.lock?.qty, price: s.lots.rice.lock?.unitPrice, bills: s.lots.rice.bills.length };
+  });
+  check('saving the raised cap locks the lot and splits the bills', locked.lock && locked.bills === 4, `${locked.qty} bags at ₦${locked.price}, ${locked.bills} bills`);
+  await shot(page, '32-locked-after-raise.png');
+  await page.close();
+}
+
+// T4b: the four-bag ceiling explains itself.
+{
+  const page = await open('#/app', { state: STATES.empty() });
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '+ Add order').click());
+  await sleep(350);
+  for (let i = 0; i < 3; i += 1) {
+    await page.evaluate(() => [...document.querySelectorAll('.sheet .stepper button')].find((b) => b.getAttribute('aria-label') === 'One bag more').click());
+    await sleep(120);
+  }
+  const hint = await page.evaluate(() => ({
+    bags: document.querySelector('.sheet .stepper-value').textContent.trim(),
+    hint: document.querySelector('.sheet .field-hint')?.textContent.trim() || '',
+  }));
+  check('the four-bag ceiling says why the plus stops', hint.bags === '4' && hint.hint.includes('Four bags'), `bags ${hint.bags}, hint "${hint.hint}"`);
+  await shot(page, '33-four-bag-limit.png');
+  await page.close();
+}
+
+// T6: the #/sources deep link lines up with the top of the window.
+{
+  for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    const page = await open('#/sources', { width: vp.width, height: vp.height });
+    await sleep(400);
+    const m = await page.evaluate(() => Math.round(document.getElementById('sources').getBoundingClientRect().top));
+    check(`the sources deep link lands at the top at ${vp.width}px`, Math.abs(m) <= 24, `section top at ${m}px`);
+    if (vp.width === 390) await shot(page, '34-sources-deeplink.png');
+    await page.close();
+  }
+}
+
 await browser.close();
 close();
 

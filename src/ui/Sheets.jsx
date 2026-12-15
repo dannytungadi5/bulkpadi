@@ -103,6 +103,7 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
             <button
               key={m.id}
               className={`chip ${m.id === memberId ? 'on' : ''}`}
+              aria-pressed={m.id === memberId}
               onClick={() => {
                 setMemberId(m.id);
                 setBags(m.qty > 0 ? m.qty : 1);
@@ -129,6 +130,7 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
             +
           </button>
         </div>
+        {bags >= 4 && <span className="field-hint">Four bags is the most one household can order in this demo.</span>}
       </div>
 
       <CapField raw={capRaw} setRaw={setCapRaw} floor={floor} name={member.name} />
@@ -171,6 +173,14 @@ export function MemberSheet({ memberId, onClose, onPay }) {
   const locked = Boolean(lot.lock);
   const { error: capError, value: cap } = capProblem(capRaw, floor);
   const memberPreview = projectedBill(lot, member.id, bags);
+  const candidateLot = computeLot({
+    ...lot,
+    members: lot.members.map((m) =>
+      m.id === member.id ? { ...m, qty: bags, capPerUnit: capError ? m.capPerUnit : cap, status: 'active' } : m,
+    ),
+  });
+  const willLock = !lot.lock && candidateLot.canLock && lot.autoLock !== false;
+  const readyToLock = !lot.lock && candidateLot.canLock && lot.autoLock === false;
 
   return (
     <Sheet open onClose={onClose} kicker="Household" title={member.name}>
@@ -214,6 +224,9 @@ export function MemberSheet({ memberId, onClose, onPay }) {
                 +
               </button>
             </div>
+            {bags >= 4 && (
+              <span className="field-hint">Four bags is the most one household can order in this demo.</span>
+            )}
           </div>
 
           <CapField raw={capRaw} setRaw={setCapRaw} floor={floor} name={member.name} />
@@ -229,6 +242,19 @@ export function MemberSheet({ memberId, onClose, onPay }) {
             </div>
           </div>
 
+          {willLock && (
+            <div className="lock-preview">
+              <b>Saving this locks the lot.</b> Every cap fits at {naira(candidateLot.unitPrice)} a bag, so the gate
+              opens, the bills are split and the checkout is ready.
+            </div>
+          )}
+          {readyToLock && (
+            <div className="lock-preview">
+              <b>The lot can lock.</b> Every cap fits at {naira(candidateLot.unitPrice)} a bag. Auto-lock is off, so use
+              the lock button on the board.
+            </div>
+          )}
+
           <button
             className="btn btn-primary btn-block"
             disabled={Boolean(capError)}
@@ -238,7 +264,7 @@ export function MemberSheet({ memberId, onClose, onPay }) {
               onClose();
             }}
           >
-            Save {bags} {bags === 1 ? 'bag' : 'bags'}
+            {willLock ? `Save and lock at ${naira(candidateLot.unitPrice)}` : `Save ${bags} ${bags === 1 ? 'bag' : 'bags'}`}
           </button>
 
           {member.qty > 0 && (

@@ -456,7 +456,7 @@ body.sheet-open { overflow: hidden; }
 /* ---------- households ---------- */
 .houses-card { background: var(--forest-800); color: var(--cream); border: 1.5px solid var(--line-light); }
 .houses-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.houses-head h3 { font-size: 18px; margin-top: 3px; }
+.houses-head h2 { font-size: 18px; margin-top: 3px; }
 .house-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .house-card {
   position: relative; text-align: left; cursor: pointer;
@@ -579,7 +579,7 @@ body.sheet-open { overflow: hidden; }
 .sim-banner p { font-size: 11.5px; color: var(--muted-light); line-height: 1.45; }
 .group-card { padding-bottom: 12px; }
 .group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.group-head h3 { font-size: 17px; margin-top: 3px; }
+.group-head h2 { font-size: 17px; margin-top: 3px; }
 .group-count { font: 600 11px/1 var(--body); color: var(--muted); }
 .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .chat-empty { text-align: center; padding: 26px 0; font-size: 13px; color: var(--muted); display: grid; gap: 6px; justify-items: center; }
@@ -651,6 +651,11 @@ body.sheet-open { overflow: hidden; }
 .demo-note { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 10px; }
 .danger-zone { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 /* sits in the light sheet and in the dark agent log, so it takes the surface ink */
+.lock-preview {
+  color: var(--surface-ink); background: rgba(23, 88, 63, 0.1);
+  border: 1.5px solid rgba(23, 88, 63, 0.35); border-radius: 14px;
+  padding: 11px 12px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.45;
+}
 .confirm-card { color: var(--surface-ink); background: rgba(224, 85, 47, 0.12); border: 1.5px solid rgba(224, 85, 47, 0.4); border-radius: 14px; padding: 12px; }
 .confirm-card p { font-size: 12.5px; line-height: 1.45; }
 .confirm-actions { display: flex; gap: 8px; margin-top: 11px; }
@@ -718,7 +723,7 @@ body.sheet-open { overflow: hidden; }
 .hero-num { font: 700 clamp(22px, 5.6vw, 32px)/1 var(--mono); letter-spacing: -0.045em; }
 .hero-num.was { color: rgba(10, 31, 24, 0.45); text-decoration: line-through; }
 .hero-num.now { color: var(--forest-700); }
-.hero-arrow { font-size: 20px; color: var(--gold-deep); }
+.hero-arrow { font-size: 20px; color: #8A5A00; }
 .hero-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 16px 0 10px; }
 .hero-step {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
@@ -820,7 +825,7 @@ body.sheet-open { overflow: hidden; }
 
 /* ---------- lot summary (after lock) ---------- */
 .summary-card { background: var(--forest-800); color: var(--cream); border: 1.5px solid var(--line-light); }
-.summary-card h3 { font-size: 19px; margin: 4px 0 14px; }
+.summary-card h2 { font-size: 19px; margin: 4px 0 14px; }
 .summary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .summary-stats > div { background: rgba(255, 246, 227, 0.06); border-radius: 13px; padding: 10px 12px; display: grid; gap: 4px; }
 .summary-stats span { font: 600 11px/1.2 var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-light); }
@@ -921,7 +926,9 @@ body.sheet-open { overflow: hidden; }
 .preview.is-placeholder b { color: var(--muted); }
 
 /* the long version of the price basis, kept on the landing page */
-.sources { padding: 34px 0; border-top: 1px solid var(--line-light); }
+/* the #/sources deep link has to be able to reach the top of the window, so the
+   section carries the scroll room it needs below itself */
+.sources { padding: 34px 0 250px; border-top: 1px solid var(--line-light); }
 .sources h2 { font-size: clamp(24px, 4.6vw, 38px); margin: 10px 0 16px; max-width: 24ch; }
 .sources p { font-size: 13.5px; line-height: 1.6; color: rgba(255, 246, 227, 0.82); max-width: 62ch; margin-bottom: 12px; }
 .source-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }

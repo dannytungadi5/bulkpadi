@@ -34,7 +34,11 @@ export default function Landing({ onEnter }) {
   useEffect(() => {
     if (window.location.hash !== '#/sources') return;
     const el = document.getElementById('sources');
-    if (el) el.scrollIntoView({ block: 'start' });
+    if (!el) return;
+    // align the section with the top of the window instead of letting the browser
+    // park it wherever the section's own padding lands
+    const top = window.scrollY + el.getBoundingClientRect().top;
+    window.scrollTo({ top: Math.max(0, top) });
   }, []);
 
   return (
@@ -111,7 +115,7 @@ export default function Landing({ onEnter }) {
           </div>
           <p className="hero-board-foot">
             {pct(1 - best / retail)} off the {naira(retail)} retail benchmark · {naira((retail - best) * bestTier.qty)}{' '}
-            kept by a {bestTier.qty}-bag lot. Against the {naira(lot.retailMedian)} source median the same lot is about{' '}
+            kept by {/^(8|11|18)/.test(String(bestTier.qty)) ? 'an' : 'a'} {bestTier.qty}-bag lot. Against the {naira(lot.retailMedian)} source median the same lot is about{' '}
             {pct(1 - best / lot.retailMedian)} cheaper.
           </p>
         </div>

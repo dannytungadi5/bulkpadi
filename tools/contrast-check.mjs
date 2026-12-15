@@ -54,8 +54,9 @@ for (const screen of SCREENS) {
     page,
     `return [...document.querySelectorAll('body *')]
       .filter((el) => el.getClientRects().length > 0)
-      .filter((el) => !el.closest('[aria-hidden="true"]'))
       .filter((el) => !el.closest('svg'))
+      // aria-hidden text is decorative, but if it is on screen a person still sees
+      // it: the audit caught the hero arrow this way, so it is measured too
       .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
       .map((el) => f(el))
       .filter((r) => r.text);`,
