@@ -101,6 +101,7 @@ a { color: inherit; }
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--surface-label);
+  line-height: 1.25;
   margin: 0;
 }
 /* the one label that is an accent rather than a surface colour */
@@ -649,7 +650,8 @@ body.sheet-open { overflow: hidden; }
 }
 .demo-note { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 10px; }
 .danger-zone { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.confirm-card { background: rgba(224, 85, 47, 0.08); border: 1.5px solid rgba(224, 85, 47, 0.35); border-radius: 14px; padding: 12px; }
+/* sits in the light sheet and in the dark agent log, so it takes the surface ink */
+.confirm-card { color: var(--surface-ink); background: rgba(224, 85, 47, 0.12); border: 1.5px solid rgba(224, 85, 47, 0.4); border-radius: 14px; padding: 12px; }
 .confirm-card p { font-size: 12.5px; line-height: 1.45; }
 .confirm-actions { display: flex; gap: 8px; margin-top: 11px; }
 
@@ -837,9 +839,13 @@ body.sheet-open { overflow: hidden; }
 @media (max-width: 899px) {
   .board-grid { max-width: 700px; margin: 0 auto; }
 }
+/* A short landscape screen keeps the nav on screen, slimmer, instead of parking it
+   at the end of the page where it is only reachable by scrolling past the board. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .tabbar { position: static; margin: 0 auto 18px; max-width: 520px; }
-  .app-main { padding-bottom: 18px; }
+  .tabbar { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); max-width: 420px; border-radius: 18px; }
+  .tab { min-height: 44px; padding: 5px 4px; gap: 2px; font-size: 10px; }
+  .tab-add-mark { width: 26px; height: 26px; font-size: 17px; }
+  .app-main { padding-bottom: 84px; }
   .demo-note-bar { position: static; }
 }
 

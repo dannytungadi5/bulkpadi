@@ -73,7 +73,8 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (!state.notice) return undefined;
-    const t = setTimeout(() => dispatch({ type: 'clearNotice' }), 5000);
+    // an error needs longer than a confirmation, and either can be dismissed by tapping it
+    const t = setTimeout(() => dispatch({ type: 'clearNotice' }), state.notice.tone === 'warn' ? 11000 : 6000);
     return () => clearTimeout(t);
   }, [state.notice]);
 

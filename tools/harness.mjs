@@ -139,6 +139,18 @@ export const SCREENS = [
   },
   { name: 'member sheet with an order', hash: '#/app', state: 'collecting', reach: openMember(0) },
   {
+    name: 'reset confirm',
+    hash: '#/app',
+    state: 'collecting',
+    reach: (p) => p.evaluate(() => [...document.querySelectorAll('.log-card .link-btn')].find((b) => b.textContent.includes('Reset lot')).click()),
+  },
+  {
+    name: 'run demo confirm',
+    hash: '#/app',
+    state: 'collecting',
+    reach: (p) => p.evaluate(() => document.querySelector('.demo-btn').click()),
+  },
+  {
     name: 'cancel confirm',
     hash: '#/app',
     state: 'collecting',

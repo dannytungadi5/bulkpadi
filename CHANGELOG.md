@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.2.6
+
+The approved icon, and the three UX bugs the independent audit found.
+
+Icon:
+- `favicon.svg` is the approved mark, cream on the forest rounded square. A favicon has no
+  colour context, so the mark is hardcoded instead of `currentColor`.
+- `favicon-32.png` and `favicon-16.png` are rendered from the same SVG at 512 and
+  downsampled, so the bar stays clean at 16px. `apple-touch-icon.png` is 180px.
+- the header logo is the same mark inline with `fill="currentColor"`, so it takes the ink of
+  the surface it sits on; the logo box and the gap to the wordmark are unchanged.
+- `og.png` is re-rendered with the new mark.
+
+The landing hero card was hardcoded to rice. It now reads the lot the demo is on: label,
+retail price, the tier count in "N bags together", the price steps, the cap story and the
+savings line. Each lot also carries its own sources, so the sources section cites the
+benchmark actually used. Picking beans or garri on the board and coming back shows beans or
+garri, with no leftover rice text.
+
+The bill preview now follows the bags being edited. It is computed by the engine against the
+lot as it would be after saving, so the number on screen is the number that gets saved.
+
+The household picker is a labelled group, not a label wrapping buttons: clicking the
+"Household" text used to re-select the first household through the label's click
+forwarding, which could file an order under the wrong name.
+
+Smaller, from the same audit:
+- in a short landscape window the nav is fixed and slimmer instead of sitting at the end of
+  the page, so it is reachable without scrolling past the board
+- "Reset lot" and "Run demo" ask before they clear a lot, and the demo only asks when there
+  is something to lose
+- an unreadable saved state now says so instead of silently starting fresh, and `naira()`
+  and `pct()` print a dash rather than NaN
+- the household card's accessible name uses "1 bag" for one bag
+- Bills and Group have an h1, headings run in order, the active price tier carries
+  `aria-current="step"`, and a warning toast stays 11 seconds instead of 5 and can be
+  dismissed by tapping it
+
+Checks: 1858 contrast pairs across 21 screens, 716 controls at two widths, 23 unit tests,
+20 smoke checks, and 10 reproduction checks that drive the three audit bugs.
+
 ## 0.2.5
 
 Sixth audit round. The status pill on the first screen was unreadable, and the reason it

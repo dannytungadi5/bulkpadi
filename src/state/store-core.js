@@ -65,7 +65,9 @@ export function parseStored(text) {
   try {
     return sanitize(JSON.parse(text));
   } catch {
-    return { state: buildInitial(), recovered: false };
+    // the save could not be read at all: start clean and say so, rather than
+    // pretending the demo was empty
+    return { state: { ...buildInitial(), recovered: true }, recovered: true };
   }
 }
 

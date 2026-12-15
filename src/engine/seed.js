@@ -54,6 +54,21 @@ export const LOTS = [
     retailSource: 'Public Nigerian market reports, Nov–Dec 2026',
     retailMedian: 58000,
     retailMedianNote: 'median for a 50 kg bag across 13 markets, early December 2026',
+    retailRange: { min: 40000, max: 85000 },
+    sources: [
+      {
+        label: 'Rice, beans and garri 50 kg prices, Nigerian markets, Nov–Dec 2026',
+        href: 'https://www.legit.ng/business-economy/industry/1745209-rice-prices-surge-christmas-nigerian-dealers-raise-rates-50kg-bag-hits-n110000/',
+      },
+      {
+        label: 'Median 50 kg rice price across 13 markets',
+        href: 'https://arketdata.com/prices/nigerian-rice',
+      },
+      {
+        label: 'Market checks on staples in Abuja and Lugbe, November 2026',
+        href: 'https://thecabal.ng/food-prices-defy-inflation-relief-as-yuletide-2027-elections-approach/',
+      },
+    ],
     tiers: [
       { qty: 1, price: 62000 },
       { qty: 4, price: 58500 },
@@ -74,6 +89,16 @@ export const LOTS = [
     retailSource: 'Public Nigerian market reports, Nov 2026',
     retailMedian: 67500,
     retailMedianNote: 'Lugbe market check, 25 November 2026',
+    sources: [
+      {
+        label: 'Rice, beans and garri 50 kg prices, Nigerian markets, Nov–Dec 2026',
+        href: 'https://www.legit.ng/business-economy/industry/1745209-rice-prices-surge-christmas-nigerian-dealers-raise-rates-50kg-bag-hits-n110000/',
+      },
+      {
+        label: 'Market checks on staples in Abuja and Lugbe, November 2026',
+        href: 'https://thecabal.ng/food-prices-defy-inflation-relief-as-yuletide-2027-elections-approach/',
+      },
+    ],
     tiers: [
       { qty: 1, price: 68000 },
       { qty: 4, price: 64000 },
@@ -94,6 +119,16 @@ export const LOTS = [
     retailSource: 'Public Nigerian market reports, Nov 2026',
     retailMedian: 20000,
     retailMedianNote: 'Lugbe market check, 25 November 2026',
+    sources: [
+      {
+        label: 'Rice, beans and garri 50 kg prices, Nigerian markets, Nov–Dec 2026',
+        href: 'https://www.legit.ng/business-economy/industry/1745209-rice-prices-surge-christmas-nigerian-dealers-raise-rates-50kg-bag-hits-n110000/',
+      },
+      {
+        label: 'Market checks on staples in Abuja and Lugbe, November 2026',
+        href: 'https://thecabal.ng/food-prices-defy-inflation-relief-as-yuletide-2027-elections-approach/',
+      },
+    ],
     tiers: [
       { qty: 1, price: 20000 },
       { qty: 4, price: 19000 },

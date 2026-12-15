@@ -45,7 +45,7 @@ function HouseholdCard({ h, locked, onClick }) {
     <button
       className={`house-card ${h.capOk ? '' : 'at-risk'}`}
       onClick={onClick}
-      aria-label={`${h.name}, ${h.qty} bags, bill ${naira(h.bill)}, cap ${naira(h.capPerUnit)}${h.capOk ? ', cap respected' : ', cap broken'}`}
+      aria-label={`${h.name}, ${h.qty} ${h.qty === 1 ? 'bag' : 'bags'}, bill ${naira(h.bill)}, cap ${naira(h.capPerUnit)}${h.capOk ? ', cap respected' : ', cap broken'}`}
     >
       <span className="avatar" style={{ '--hue': h.hue }} aria-hidden="true">
         {h.initials}
@@ -78,6 +78,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
   const { state, lot, derived: d, act, select, reset, runDemo } = useApp();
   const priceRef = useFlashOnChange(d.unitPrice);
   const wide = useWideLayout();
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const capBlocked = d.capBreaches.length > 0;
   const gateTargetDetail = d.targetReached
@@ -316,10 +317,32 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
         <section className="card log-card" data-surface="dark">
           <div className="log-head">
             <p className="eyebrow">Agent log</p>
-            <button className="link-btn" onClick={() => reset(lot.id)}>
+            <button className="link-btn" onClick={() => setConfirmReset(true)}>
               Reset lot
             </button>
           </div>
+          {confirmReset && (
+            <div className="confirm-card">
+              <p>
+                <b>Reset the {lot.name.toLowerCase()} lot?</b> Orders, the lock and the bills go back to empty. This
+                cannot be undone.
+              </p>
+              <div className="confirm-actions">
+                <button
+                  className="btn btn-danger btn-sm"
+                  onClick={() => {
+                    setConfirmReset(false);
+                    reset(lot.id);
+                  }}
+                >
+                  Yes, reset
+                </button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(false)}>
+                  No, keep it
+                </button>
+              </div>
+            </div>
+          )}
           {lot.activity.length === 0 ? (
             <p className="log-empty">The agent records every order, price step, cancel and lock here.</p>
           ) : (

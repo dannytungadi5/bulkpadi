@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppProvider, useApp } from './store.jsx';
-import { Announcer, Logo, naira } from './ui/bits.jsx';
+import { Announcer, Logo, Sheet, naira } from './ui/bits.jsx';
 import Board from './ui/Board.jsx';
 import Bills from './ui/Bills.jsx';
 import GroupFeed from './ui/GroupFeed.jsx';
@@ -51,12 +51,13 @@ function TabIcon({ id }) {
 }
 
 function Shell() {
-  const { state, lot, derived: d, setTab, reset, runDemo } = useApp();
+  const { state, lot, derived: d, setTab, reset, runDemo, dispatch } = useApp();
   const route = useRoute();
   const [addOpen, setAddOpen] = useState(false);
   const [memberId, setMemberId] = useState(null);
   const [payId, setPayId] = useState(null);
   const [announcement, setAnnouncement] = useState('');
+  const [confirmDemo, setConfirmDemo] = useState(false);
   const seen = useRef({ price: d.unitPrice, qty: d.totalQty, locked: d.locked, paid: d.paidCount });
 
   // S2: announce the things that change money or the lock, for screen readers.
@@ -86,6 +87,13 @@ function Shell() {
     window.location.hash = '#/app';
   };
 
+  const riceLot = state.lots.rice;
+  const demoWouldClear = riceLot.members.some((m) => m.qty > 0) || Boolean(riceLot.lock);
+  const startDemo = () => {
+    if (demoWouldClear) setConfirmDemo(true);
+    else runDemo();
+  };
+
   if (route === 'home') {
     return <Landing onEnter={enter} />;
   }
@@ -103,7 +111,7 @@ function Shell() {
               {d.locked ? `${d.householdCount} in · locked` : `${d.householdCount} in · ${d.totalQty}/${d.targetQty} bags`}
             </span>
           </div>
-          <button className="btn btn-ghost btn-xs demo-btn" onClick={runDemo} disabled={state.running}>
+          <button className="btn btn-ghost btn-xs demo-btn" onClick={startDemo} disabled={state.running}>
             {state.running ? 'Running…' : 'Run demo'}
           </button>
         </div>
@@ -159,9 +167,37 @@ function Shell() {
       <Announcer message={announcement} />
 
       {state.notice && (
-        <div className={`toast ${state.notice.tone}`} role="status" data-surface="light">
+        <div
+          className={`toast ${state.notice.tone}`}
+          role={state.notice.tone === 'warn' ? 'alert' : 'status'}
+          data-surface="light"
+          onClick={() => dispatch({ type: 'clearNotice' })}
+        >
           {state.notice.text}
         </div>
+      )}
+
+      {confirmDemo && (
+        <Sheet open onClose={() => setConfirmDemo(false)} kicker="Run demo" title="Run the demo?">
+          <p className="sheet-lead">
+            The demo starts from an empty rice lot and fills it one order at a time. Anything already added to the rice
+            lot is cleared first, and that cannot be undone.
+          </p>
+          <div className="confirm-actions">
+            <button
+              className="btn btn-danger btn-sm"
+              onClick={() => {
+                setConfirmDemo(false);
+                runDemo();
+              }}
+            >
+              Yes, run the demo
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setConfirmDemo(false)}>
+              No, keep what I have
+            </button>
+          </div>
+        </Sheet>
       )}
     </div>
   );

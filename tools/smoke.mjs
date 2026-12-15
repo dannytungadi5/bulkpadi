@@ -141,6 +141,10 @@ async function main() {
   await page.reload({ waitUntil: 'networkidle0' });
   await sleep(300);
   await clickText('Run demo');
+  await sleep(400);
+  const demoAsked = await page.evaluate(() => Boolean(document.querySelector('.sheet')));
+  check('run demo asks before it clears a lot with progress', demoAsked);
+  if (demoAsked) await clickText('Yes, run the demo');
   let locked = false;
   for (let i = 0; i < 40; i += 1) {
     await sleep(500);

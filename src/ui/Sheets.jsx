@@ -1,7 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useApp } from '../store.jsx';
 import { Sheet, naira } from './bits.jsx';
-import { deepestPrice } from '../engine/lot.js';
+import { computeLot, deepestPrice } from '../engine/lot.js';
+
+// What the bill will be if this order is saved, not what it is now: the same lot
+// with this household's bags changed, priced by the engine.
+function projectedBill(lot, memberId, bags) {
+  const next = computeLot({
+    ...lot,
+    members: lot.members.map((m) => (m.id === memberId ? { ...m, qty: bags, status: 'active' } : m)),
+  });
+  return { bill: bags * next.unitPrice, saving: bags * (next.retailUnitPrice - next.unitPrice), unitPrice: next.unitPrice };
+}
 
 function capProblem(raw, floor) {
   const trimmed = String(raw).trim();
@@ -52,6 +62,7 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
   const { lot, derived: d, act } = useApp();
   const roster = useMemo(() => lot.members, [lot.members]);
   const floor = useMemo(() => deepestPrice(lot.tiers), [lot.tiers]);
+  const householdLabelId = useId();
   const [memberId, setMemberId] = useState(presetMemberId || 'amaka');
   const [bags, setBags] = useState(1);
   const [capRaw, setCapRaw] = useState('');
@@ -66,8 +77,9 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
 
   const member = roster.find((m) => m.id === memberId) || roster[0];
   const { error: capError, value: cap } = capProblem(capRaw, floor);
-  const bill = bags * d.unitPrice;
-  const savings = bags * (d.retailUnitPrice - d.unitPrice);
+  const preview = projectedBill(lot, member.id, bags);
+  const bill = preview.bill;
+  const savings = preview.saving;
 
   function submit() {
     if (capError) return;
@@ -82,9 +94,11 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
         cross when it locks the lot.
       </p>
 
-      <label className="field">
-        <span className="field-label">Household</span>
-        <div className="chips">
+      <div className="field">
+        <span className="field-label" id={householdLabelId}>
+          Household
+        </span>
+        <div className="chips" role="group" aria-labelledby={householdLabelId}>
           {roster.map((m) => (
             <button
               key={m.id}
@@ -100,7 +114,7 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
             </button>
           ))}
         </div>
-      </label>
+      </div>
 
       <div className="field">
         <span className="field-label">Bags</span>
@@ -121,7 +135,7 @@ export function AddOrderSheet({ open, onClose, presetMemberId }) {
 
       <div className={`preview ${capError ? 'is-placeholder' : ''}`}>
         <div>
-          <span>{capError ? 'Bill (needs a valid cap)' : "Bill at today's price"}</span>
+          <span>{capError ? 'Bill (needs a valid cap)' : 'Bill after saving'}</span>
           <b>{capError ? '—' : naira(bill)}</b>
         </div>
         <div>
@@ -156,6 +170,7 @@ export function MemberSheet({ memberId, onClose, onPay }) {
   if (!member) return null;
   const locked = Boolean(lot.lock);
   const { error: capError, value: cap } = capProblem(capRaw, floor);
+  const memberPreview = projectedBill(lot, member.id, bags);
 
   return (
     <Sheet open onClose={onClose} kicker="Household" title={member.name}>
@@ -203,14 +218,14 @@ export function MemberSheet({ memberId, onClose, onPay }) {
 
           <CapField raw={capRaw} setRaw={setCapRaw} floor={floor} name={member.name} />
 
-          <div className="preview">
+          <div className={`preview ${capError ? 'is-placeholder' : ''}`}>
             <div>
-              <span>Bill now</span>
-              <b>{live ? naira(live.bill) : naira(bags * d.unitPrice)}</b>
+              <span>{capError ? 'Bill (needs a valid cap)' : 'Bill after saving'}</span>
+              <b>{capError ? '—' : naira(memberPreview.bill)}</b>
             </div>
             <div>
-              <span>Saved</span>
-              <b className="good">{live ? naira(live.savings) : naira(bags * (d.retailUnitPrice - d.unitPrice))}</b>
+              <span>{capError ? 'Saving (needs a valid cap)' : 'Saved vs retail'}</span>
+              <b className="good">{capError ? '—' : naira(memberPreview.saving)}</b>
             </div>
           </div>
 

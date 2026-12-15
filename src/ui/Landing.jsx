@@ -2,25 +2,33 @@ import { useEffect } from 'react';
 import { useApp } from '../store.jsx';
 import { Logo, naira, pct } from './bits.jsx';
 
-const SOURCES = [
-  {
-    label: 'Rice, beans and garri 50 kg prices, Nigerian markets, Nov–Dec 2026',
-    href: 'https://www.legit.ng/business-economy/industry/1745209-rice-prices-surge-christmas-nigerian-dealers-raise-rates-50kg-bag-hits-n110000/',
-  },
-  {
-    label: 'Median 50 kg rice price across 13 markets',
-    href: 'https://arketdata.com/prices/nigerian-rice',
-  },
-  {
-    label: 'Market checks on staples in Abuja and Lugbe, November 2026',
-    href: 'https://thecabal.ng/food-prices-defy-inflation-relief-as-yuletide-2027-elections-approach/',
-  },
-];
+// The hero card is a live sample of the lot the demo is on, so every number and
+// every name in it comes from that lot: switching to beans or garri on the board
+// and coming back here shows beans or garri, not rice.
+function capStory(lot) {
+  const tightest = [...lot.members].sort((a, b) => a.capPerUnit - b.capPerUnit)[0];
+  const atTarget = lot.tiers.filter((t) => t.qty >= lot.targetQty).sort((a, b) => a.qty - b.qty)[0] || lot.tiers[lot.tiers.length - 1];
+  if (atTarget && atTarget.price > tightest.capPerUnit) {
+    return (
+      <>
+        {tightest.name}'s cap is <b>{naira(tightest.capPerUnit)}</b> a bag. At {atTarget.qty} bags the lot reached{' '}
+        {naira(atTarget.price)}, so the gate held it open. Nobody paid a naira over their cap.
+      </>
+    );
+  }
+  return (
+    <>
+      Every household's cap sits above <b>{naira(atTarget.price)}</b> a bag, so the gate opens as soon as the lot is
+      full. If one cap dropped under the price, the gate would hold instead.
+    </>
+  );
+}
 
 export default function Landing({ onEnter }) {
   const { state, lot } = useApp();
   const retail = lot.retailUnitPrice;
-  const best = lot.tiers[lot.tiers.length - 1].price;
+  const bestTier = lot.tiers[lot.tiers.length - 1];
+  const best = bestTier.price;
 
   // #/sources arrives as a route, so scroll to the section it names.
   useEffect(() => {
@@ -63,9 +71,15 @@ export default function Landing({ onEnter }) {
           </div>
         </div>
 
-        <div className="hero-board" data-surface="light" aria-label="Sample price movement and a price cap">
+        <div
+          className="hero-board"
+          data-surface="light"
+          aria-label={`Sample price movement and a price cap for the ${lot.name} lot`}
+        >
           <div className="hero-board-top">
-            <span className="eyebrow">Rice · 50 kg bag</span>
+            <span className="eyebrow">
+              {lot.name} · {lot.detail}
+            </span>
             <span className="pill pill-open">
               <span className="pill-dot" /> live board
             </span>
@@ -79,7 +93,7 @@ export default function Landing({ onEnter }) {
               →
             </span>
             <div>
-              <span className="hero-num-label">Ten bags together</span>
+              <span className="hero-num-label">{bestTier.qty} bags together</span>
               <span className="hero-num now">{naira(best)}</span>
             </div>
           </div>
@@ -93,14 +107,11 @@ export default function Landing({ onEnter }) {
           </div>
           <div className="hero-pact">
             <span className="hero-pact-tag">Cap</span>
-            <span className="hero-pact-body">
-              Ngozi's cap is <b>{naira(54000)}</b> a bag. At 8 bags the lot reached {naira(55000)}, so the gate held it
-              open. Nobody paid a naira over their cap.
-            </span>
+            <span className="hero-pact-body">{capStory(lot)}</span>
           </div>
           <p className="hero-board-foot">
-            {pct(1 - best / retail)} off the {naira(retail)} retail benchmark · {naira((retail - best) * 10)} kept by a
-            ten-bag lot. Against the {naira(lot.retailMedian)} source median the same lot is about{' '}
+            {pct(1 - best / retail)} off the {naira(retail)} retail benchmark · {naira((retail - best) * bestTier.qty)}{' '}
+            kept by a {bestTier.qty}-bag lot. Against the {naira(lot.retailMedian)} source median the same lot is about{' '}
             {pct(1 - best / lot.retailMedian)} cheaper.
           </p>
         </div>
@@ -208,7 +219,9 @@ export default function Landing({ onEnter }) {
           Try the demo lot
         </button>
         <p className="closing-fine">
-          {state.lots.rice.lock ? 'This demo lot is currently locked.' : 'The demo lot starts empty and takes about a minute to fill.'}
+          {lot.lock
+            ? `This ${lot.name.toLowerCase()} lot is currently locked.`
+            : `The ${lot.name.toLowerCase()} lot starts empty and takes about a minute to fill.`}
         </p>
       </section>
 
@@ -216,9 +229,11 @@ export default function Landing({ onEnter }) {
         <p className="eyebrow">Sources and how the saving is counted</p>
         <h2>Where these numbers come from</h2>
         <p>
-          The retail benchmark for the rice lot is {naira(retail)} for a 50 kg bag, taken from public Nigerian market
-          reporting in November and December 2026. The median for the same bag in that data is {naira(lot.retailMedian)}{' '}
-          across 13 markets in early December 2026, and individual markets ranged from ₦40,000 to ₦85,000.
+          The retail benchmark for the {lot.name.toLowerCase()} lot is {naira(retail)} for a {lot.detail}, from{' '}
+          {lot.retailSource}. The median used for the same bag is {naira(lot.retailMedian)}: {lot.retailMedianNote}.
+          {lot.retailRange
+            ? ` Individual markets ranged from ${naira(lot.retailRange.min)} to ${naira(lot.retailRange.max)}.`
+            : ''}
         </p>
         <p>
           Savings are measured against the {naira(retail)} benchmark: the deepest price step of this lot is{' '}
@@ -227,11 +242,11 @@ export default function Landing({ onEnter }) {
           better, and the choice of benchmark is stated rather than hidden.
         </p>
         <p>
-          Wholesale steps are illustrative discounts applied to those benchmarks, not a supplier quote. The beans and
-          garri lots use the same method with their own benchmarks.
+          Wholesale steps are illustrative discounts applied to those benchmarks, not a supplier quote. Each lot uses
+          the same method with its own benchmark and its own sources.
         </p>
         <ul className="source-list">
-          {SOURCES.map((s) => (
+          {lot.sources.map((s) => (
             <li key={s.href}>
               <a href={s.href} target="_blank" rel="noreferrer noopener">
                 {s.label}

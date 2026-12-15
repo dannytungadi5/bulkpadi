@@ -3,12 +3,16 @@ import { useEffect, useRef } from 'react';
 const nf = new Intl.NumberFormat('en-NG');
 
 export function naira(value) {
-  return `₦${nf.format(Math.round(value))}`;
+  const n = Number(value);
+  // never print NaN at someone: a missing or broken number shows as a dash
+  if (!Number.isFinite(n)) return '—';
+  return `₦${nf.format(Math.round(n))}`;
 }
 
 export function pct(value) {
-  const p = Math.round(value * 100);
-  return `${p}%`;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return `${Math.round(n * 100)}%`;
 }
 
 export function clockTime(iso) {
@@ -20,15 +24,14 @@ export function clockTime(iso) {
 export function Logo({ size = 32, withWord = false }) {
   return (
     <span className="brand" style={{ '--logo': `${size}px` }}>
-      <svg viewBox="0 0 64 64" className="brand-mark" aria-hidden="true">
-        <rect width="64" height="64" rx="15" fill="var(--gold)" />
-        <g fill="var(--forest-900)">
-          <rect x="12" y="30" width="13" height="22" rx="5" />
-          <rect x="26" y="22" width="13" height="30" rx="5" />
-          <rect x="40" y="30" width="13" height="22" rx="5" />
+      {/* the approved mark, no background plate: it takes the ink of whatever it sits in */}
+      <svg viewBox="0 0 512 512" className="brand-mark" fill="currentColor" aria-hidden="true">
+        <g transform="translate(67.6 76.4) scale(0.736)">
+          <rect x="42" y="64" width="428" height="54" />
+          <path d="M42 200q0-16 16-16h30.2L108 198l19.8-14H158q16 0 16 16v208q0 16-16 16H58q-16 0-16-16Z" />
+          <path d="M190 134q0-16 16-16h30.2L256 132l19.8-14H306q16 0 16 16v274q0 16-16 16H206q-16 0-16-16Z" />
+          <path d="M338 200q0-16 16-16h30.2L404 198l19.8-14H454q16 0 16 16v208q0 16-16 16H354q-16 0-16-16Z" />
         </g>
-        <rect x="9" y="26" width="46" height="6" rx="3" fill="var(--forest-900)" />
-        <rect x="9" y="26" width="46" height="6" rx="3" fill="none" stroke="var(--gold)" strokeWidth="1.6" />
       </svg>
       {withWord && (
         <span className="brand-word">
@@ -106,7 +109,11 @@ export function PriceLadder({ tiers, qty, unitPrice }) {
         const reached = qty >= tier.qty;
         const active = tier.price === unitPrice;
         return (
-          <li key={tier.qty} className={`ladder-step ${reached ? 'reached' : ''} ${active ? 'active' : ''}`}>
+          <li
+            key={tier.qty}
+            className={`ladder-step ${reached ? 'reached' : ''} ${active ? 'active' : ''}`}
+            aria-current={active ? 'step' : undefined}
+          >
             <span className="ladder-qty">{tier.qty}</span>
             <span className="ladder-price">{naira(tier.price)}</span>
           </li>

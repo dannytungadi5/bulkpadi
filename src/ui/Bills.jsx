@@ -7,7 +7,7 @@ export default function Bills({ onPay }) {
   if (!d.locked) {
     return (
       <section className="card empty-card" data-surface="light">
-        <p className="eyebrow">Bills</p>
+        <h1 className="eyebrow">Bills</h1>
         <h2>Nothing to pay yet</h2>
         <p className="muted">
           Bills only exist after the lot locks. That is the promise: no household is asked for money while the lot is
@@ -25,7 +25,7 @@ export default function Bills({ onPay }) {
   return (
     <div className="bills-wrap">
       <section className="card bills-summary" data-surface="dark">
-        <p className="eyebrow">Bills · {lot.name} lot</p>
+        <h1 className="eyebrow">Bills · {lot.name} lot</h1>
         <div className="summary-row">
           <div>
             <span className="summary-label">Total to collect</span>
@@ -53,7 +53,7 @@ export default function Bills({ onPay }) {
 
       <section className="card bills-list" data-surface="light">
         <div className="bills-list-head">
-          <p className="eyebrow">Who owes what</p>
+          <h2 className="eyebrow">Who owes what</h2>
           <button className="btn btn-ghost btn-sm" onClick={() => act({ type: 'remind' })} disabled={d.unpaidCount === 0}>
             {d.unpaidCount === 0 ? 'Everyone paid' : `Remind ${d.unpaidCount}`}
           </button>

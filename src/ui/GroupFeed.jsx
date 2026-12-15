@@ -23,7 +23,7 @@ export default function GroupFeed() {
       <section className="card group-card" data-surface="light">
         <div className="group-head">
           <div>
-            <p className="eyebrow">Group feed</p>
+            <h1 className="eyebrow">Group feed</h1>
             <h3>{lot.groupName}</h3>
           </div>
           <span className="group-count">
@@ -64,7 +64,7 @@ export default function GroupFeed() {
 
       {d.locked && (
         <section className="card group-summary" data-surface="dark">
-          <p className="eyebrow">What the agent did</p>
+          <h2 className="eyebrow">What the agent did</h2>
           <p>
             Filled the lot to <b>{lot.lock.qty} bags</b>, held the price at <b>{naira(lot.lock.unitPrice)}</b> a bag,
             refused to lock while {d.capBreaches.length > 0 ? 'a cap was broken' : 'the target was short'}, then split{' '}

@@ -69,7 +69,7 @@ const html = `<!doctype html>
 <body>
   <div class="col">
     <div class="brand">
-      <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#F6B325"/><g fill="#07211A"><rect x="12" y="30" width="13" height="22" rx="5"/><rect x="26" y="22" width="13" height="30" rx="5"/><rect x="40" y="30" width="13" height="22" rx="5"/></g><rect x="9" y="26" width="46" height="6" rx="3" fill="#07211A"/><rect x="9" y="26" width="46" height="6" rx="3" fill="none" stroke="#F6B325" stroke-width="1.6"/></svg>
+      <svg viewBox="0 0 512 512" fill="#FFF6E3"><g transform="translate(67.6 76.4) scale(0.736)"><rect x="42" y="64" width="428" height="54"/><path d="M42 200q0-16 16-16h30.2L108 198l19.8-14H158q16 0 16 16v208q0 16-16 16H58q-16 0-16-16Z"/><path d="M190 134q0-16 16-16h30.2L256 132l19.8-14H306q16 0 16 16v274q0 16-16 16H206q-16 0-16-16Z"/><path d="M338 200q0-16 16-16h30.2L404 198l19.8-14H454q16 0 16 16v208q0 16-16 16H354q-16 0-16-16Z"/></g></svg>
       <span>Bulk<b>Padi</b></span>
     </div>
     <h1>Set your cap.<em>The lot can't lock above it.</em></h1>
