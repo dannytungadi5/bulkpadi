@@ -29,6 +29,21 @@ export default function Landing({ onEnter }) {
   const retail = lot.retailUnitPrice;
   const bestTier = lot.tiers[lot.tiers.length - 1];
   const best = bestTier.price;
+  // The row is built around the lot's target: if the target is not one of the tiers,
+  // a target step is inserted at that quantity so the marker can never go missing.
+  const steps = (() => {
+    const list = lot.tiers.map((t) => ({ ...t, isTarget: t.qty === lot.targetQty }));
+    if (list.some((t) => t.isTarget)) return list;
+    const priceAtTarget = [...lot.tiers].filter((t) => t.qty <= lot.targetQty).pop()?.price ?? lot.tiers[0].price;
+    const step = { qty: lot.targetQty, price: priceAtTarget, isTarget: true, derived: true };
+    const at = list.findIndex((t) => t.qty > lot.targetQty);
+    if (at === -1) list.push(step);
+    else list.splice(at, 0, step);
+    return list;
+  })();
+  // the headline is the target, not the deepest step: the deepest step is a price the
+  // lot only reaches if it keeps growing past the target
+  const targetPrice = [...lot.tiers].filter((t) => t.qty <= lot.targetQty).pop()?.price ?? lot.tiers[0].price;
 
   // #/sources arrives as a route, so scroll to the section it names.
   useEffect(() => {
@@ -97,23 +112,19 @@ export default function Landing({ onEnter }) {
               →
             </span>
             <div>
-              <span className="hero-num-label">{bestTier.qty} bags together</span>
-              <span className="hero-num now">{naira(best)}</span>
+              <span className="hero-num-label">{lot.targetQty} bags together · the lot target</span>
+              <span className="hero-num now">{naira(targetPrice)}</span>
             </div>
           </div>
           <span className="hero-steps-label" id="hero-steps-label">
             Price per bag as the lot fills
           </span>
           <div className="hero-steps" role="group" aria-labelledby="hero-steps-label">
-            {lot.tiers.map((tier, i) => (
-              <span
-                key={tier.qty}
-                className={`hero-step ${tier.qty === lot.targetQty ? 'is-target' : ''}`}
-                style={{ '--i': i }}
-              >
+            {steps.map((tier, i) => (
+              <span key={`${tier.qty}-${i}`} className={`hero-step ${tier.isTarget ? 'is-target' : ''}`} style={{ '--i': i }}>
                 <b>{tier.qty}</b>
                 <small>{naira(tier.price)}</small>
-                {tier.qty === lot.targetQty && <em className="hero-step-tag">target</em>}
+                {tier.isTarget && <em className="hero-step-tag">target</em>}
               </span>
             ))}
           </div>

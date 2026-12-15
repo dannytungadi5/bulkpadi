@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const nf = new Intl.NumberFormat('en-NG');
 
@@ -19,6 +19,45 @@ export function clockTime(iso) {
   if (!iso) return '';
   const d = new Date(iso);
   return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+// MOTION 1. A money figure that walks to its new value instead of jumping.
+// It always lands on the exact number: the last frame sets the real value, never an
+// interpolated rounding. With prefers-reduced-motion it changes at once.
+export function CountUp({ value, format = naira, duration = 300 }) {
+  const [shown, setShown] = useState(value);
+  const shownRef = useRef(value);
+  const frame = useRef(0);
+
+  useEffect(() => {
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const from = shownRef.current;
+    if (reduce || from === value || !Number.isFinite(value)) {
+      shownRef.current = value;
+      setShown(value);
+      return undefined;
+    }
+    const t0 = performance.now();
+    const step = (now) => {
+      // the first frame can carry a timestamp from before t0, so clamp the start too
+      const t = Math.min(1, Math.max(0, (now - t0) / duration));
+      if (t >= 1) {
+        shownRef.current = value;
+        setShown(value);
+        return;
+      }
+      const eased = 1 - (1 - t) ** 3;
+      const next = Math.round(from + (value - from) * eased);
+      shownRef.current = next;
+      setShown(next);
+      frame.current = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame.current);
+  }, [value, duration]);
+
+  return format(shown);
 }
 
 export function Logo({ size = 32, withWord = false }) {
@@ -96,7 +135,7 @@ export function BagProgress({ d }) {
         aria-valuenow={Math.min(d.totalQty, d.targetQty)}
         aria-label="Bags collected toward the lot target"
       >
-        <span className="bar-fill" style={{ width: `${Math.max(2, d.progress * 100)}%` }} />
+        <span className="bar-fill" style={{ transform: `scaleX(${Math.max(0.02, d.progress)})` }} />
       </div>
     </div>
   );

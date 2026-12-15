@@ -361,6 +361,66 @@ for (const lotName of ['Beans', 'Garri', 'Rice']) {
   }
 }
 
+// N1/N2: the target owns the card, in the header, in the dark step, and when the
+// target is not one of the tiers at all.
+{
+  const readCard = () => ({
+    headerLabel: [...document.querySelectorAll('.hero-num-label')].map((n) => n.textContent.trim()),
+    dark: [...document.querySelectorAll('.hero-step')]
+      .filter((s) => {
+        const bg = getComputedStyle(s).backgroundColor;
+        const m = bg.match(/[\d.]+/g)?.map(Number) || [255, 255, 255, 1];
+        const [r, g, b, a = 1] = m;
+        // a translucent tint is a light step; only an opaque dark fill counts
+        return a > 0.5 && r + g + b < 200;
+      })
+      .map((s) => s.querySelector('b').textContent.trim()),
+    tagged: [...document.querySelectorAll('.hero-step')]
+      .filter((s) => s.querySelector('.hero-step-tag'))
+      .map((s) => s.querySelector('b').textContent.trim()),
+    steps: [...document.querySelectorAll('.hero-step')].map((s) => s.querySelector('b').textContent.trim()),
+  });
+
+  for (const [lotName, target] of [['Rice', '8'], ['Beans', '6'], ['Garri', '8']]) {
+    const page = await open('#/app', { state: STATES.collecting() });
+    await page.evaluate((name) => {
+      [...document.querySelectorAll('.lot-chip')].find((c) => c.textContent.trim().startsWith(name)).click();
+    }, lotName);
+    await sleep(300);
+    await page.evaluate(() => document.querySelector('.topbar-brand').click());
+    await sleep(600);
+    const card = await page.evaluate(readCard);
+    check(
+      `${lotName}: the header names the ${target}-bag target`,
+      card.headerLabel.some((l) => l.startsWith(`${target} bags together`)),
+      `labels ${JSON.stringify(card.headerLabel)}`,
+    );
+    check(
+      `${lotName}: the only dark step is the target step`,
+      card.dark.length === 1 && card.dark[0] === target && card.tagged.length === 1 && card.tagged[0] === target,
+      `dark ${JSON.stringify(card.dark)}, tagged ${JSON.stringify(card.tagged)}, steps ${JSON.stringify(card.steps)}`,
+    );
+    await shot(page, lotName === 'Rice' ? '36-hero-target-rice.png' : lotName === 'Beans' ? '37-hero-target-beans.png' : '38-hero-target-garri.png');
+    await page.close();
+  }
+
+  {
+    const odd = JSON.parse(STATES.empty());
+    odd.lots.rice.targetQty = 5;
+    const page = await open('#/app', { state: JSON.stringify(odd) });
+    await page.evaluate(() => document.querySelector('.topbar-brand').click());
+    await sleep(600);
+    const card = await page.evaluate(readCard);
+    check(
+      'a target outside the tier list still gets a target step and chip',
+      card.tagged.length === 1 && card.tagged[0] === '5' && card.dark.length === 1 && card.dark[0] === '5' && card.steps.includes('5'),
+      `steps ${JSON.stringify(card.steps)}, dark ${JSON.stringify(card.dark)}, tagged ${JSON.stringify(card.tagged)}`,
+    );
+    await shot(page, '39-hero-target-offlist.png');
+    await page.close();
+  }
+}
+
 await browser.close();
 close();
 

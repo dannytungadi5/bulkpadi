@@ -39,7 +39,7 @@ export default function Bills({ onPay }) {
           </div>
         </div>
         <div className="bar bar-light">
-          <span className="bar-fill bar-fill-mint" style={{ width: `${Math.max(2, collectedPct * 100)}%` }} />
+          <span className="bar-fill bar-fill-mint" style={{ transform: `scaleX(${Math.max(0.02, collectedPct)})` }} />
         </div>
         <div className="summary-foot">
           <span>
@@ -59,8 +59,8 @@ export default function Bills({ onPay }) {
           </button>
         </div>
         <ul>
-          {lot.bills.map((bill) => (
-            <li key={bill.memberId} className={`bill-row ${bill.status}`}>
+          {lot.bills.map((bill, i) => (
+            <li key={bill.memberId} className={`bill-row ${bill.status}`} style={{ animationDelay: `${i * 70}ms` }}>
               <span className="avatar" style={{ '--hue': bill.hue }} aria-hidden="true">
                 {bill.initials}
               </span>

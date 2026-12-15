@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0
+
+Three motions, and the hero card's hierarchy.
+
+Motion, measured in the browser rather than planned:
+- the price per bag and the group total count to their new value instead of jumping:
+  264ms measured from the first changed frame to the frame that shows the real number,
+  16 in-between values, and the last frame sets the exact figure, never an interpolation.
+- the progress bar fills and empties with `transform: scaleX`, so its width never changes
+  and nothing around it reflows: 21 distinct transforms, one width.
+- after a lock the sealed block settles in and a gold line sweeps it (420ms), then the
+  bills arrive 70ms apart. Both are decoration: the Bills tab is tappable mid-reveal, and
+  a measured check proves it.
+- with `prefers-reduced-motion: reduce` all three are instant: two distinct price values
+  rendered (old and new), transitions and animations at 1e-06s.
+- nothing shifts at 320x568, 390x844 or 844x390: the same button sits at the same pixel
+  before and after the animation, no horizontal overflow.
+
+Hero card:
+- the headline names the lot target, not the deepest tier: "8 bags together · the lot
+  target", from `targetQty`.
+- the one dark step is the target step, wherever it sits in the row; the deepest tier is a
+  normal step again. The target chip stays on it, now gold on forest at 10.03:1.
+- if a lot's target is not one of its tiers, a target step is inserted at that quantity, so
+  the marker can never go missing.
+
 ## 0.2.9
 
 Two low findings from the review of 0.2.8.

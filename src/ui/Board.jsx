@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store.jsx';
-import { BagProgress, PriceLadder, StatusPill, clockTime, naira, pct, useFlashOnChange } from './bits.jsx';
+import { BagProgress, CountUp, PriceLadder, StatusPill, clockTime, naira, pct, useFlashOnChange } from './bits.jsx';
 
 // On a wide screen the price pact sits in the right column, so the panel that carries
 // the promise is on the first screen instead of under the fold.
@@ -79,6 +79,20 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
   const priceRef = useFlashOnChange(d.unitPrice);
   const wide = useWideLayout();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const wasLocked = useRef(d.locked);
+
+  // the reveal is decoration: it never blocks a control, and it removes itself
+  useEffect(() => {
+    if (d.locked && !wasLocked.current) {
+      setOpening(true);
+      const t = setTimeout(() => setOpening(false), 600);
+      wasLocked.current = d.locked;
+      return () => clearTimeout(t);
+    }
+    wasLocked.current = d.locked;
+    return undefined;
+  }, [d.locked]);
 
   const capBlocked = d.capBreaches.length > 0;
   // the household the gate is waiting on: the lowest cap breaks first
@@ -93,7 +107,7 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
       : `All ${d.households.length} households accept ${naira(d.unitPrice)} a bag`;
 
   const gate = (
-        <section className="card gate-card" data-surface="light">
+        <section className={`card gate-card ${opening ? 'opening' : ''}`} data-surface="light">
           <div className="gate-head">
             <p className="eyebrow">Price pact</p>
             {d.locked ? (
@@ -182,8 +196,8 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
           <div className="price-hero">
             <div className="price-main">
               <span className="price-label">{d.locked ? 'Final price per bag' : `Per ${lot.unit}, right now`}</span>
-              <span className="price-value" ref={priceRef} key={d.unitPrice}>
-                {naira(d.unitPrice)}
+              <span className="price-value" ref={priceRef}>
+                <CountUp value={d.unitPrice} />
               </span>
               <span className="price-was">
                 alone it costs <s>{naira(d.retailUnitPrice)}</s>
@@ -320,7 +334,9 @@ export default function Board({ onAddOrder, onOpenMember, onRunDemo }) {
 
           <div className="savings-strip">
             <span className="savings-strip-label">Group saving so far</span>
-            <span className="savings-strip-value">{naira(d.savingsTotal)}</span>
+            <span className="savings-strip-value">
+              <CountUp value={d.savingsTotal} />
+            </span>
             <span className="savings-strip-sub">
               {d.groupTotal > 0 ? `${pct(d.savingsPct)} off ${naira(d.retailTotal)} at retail` : 'Add an order to start the saving'}
             </span>
