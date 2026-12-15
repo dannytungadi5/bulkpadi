@@ -390,6 +390,23 @@ for (const lotName of ['Beans', 'Garri', 'Rice']) {
     await page.evaluate(() => document.querySelector('.topbar-brand').click());
     await sleep(600);
     const card = await page.evaluate(readCard);
+    // the foot has to quote the same tier the headline does, or the card argues with itself
+    const basis = await page.evaluate(() => {
+      const num = (t) => Number(String(t).replace(/[^\d]/g, ''));
+      return {
+        headerPrice: num(document.querySelector('.hero-num.now').textContent),
+        retail: num(document.querySelector('.hero-num.was').textContent),
+        foot: document.querySelector('.hero-board-foot').textContent.replace(/\s+/g, ' '),
+      };
+    });
+    const expectedPct = Math.round((1 - basis.headerPrice / basis.retail) * 100);
+    const footPct = Number((basis.foot.match(/^(\d+)%/) || [])[1]);
+    const footBags = Number((basis.foot.match(/by an? (\d+)-bag lot/) || [])[1]);
+    check(
+      `${lotName}: the foot quotes the same target basis as the header`,
+      footPct === expectedPct && String(footBags) === target,
+      `header ₦${basis.headerPrice} of ₦${basis.retail} = ${expectedPct}%, foot says ${footPct}% and ${footBags} bags`,
+    );
     check(
       `${lotName}: the header names the ${target}-bag target`,
       card.headerLabel.some((l) => l.startsWith(`${target} bags together`)),

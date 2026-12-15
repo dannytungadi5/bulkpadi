@@ -133,9 +133,11 @@ export default function Landing({ onEnter }) {
             <span className="hero-pact-body">{capStory(lot)}</span>
           </div>
           <p className="hero-board-foot">
-            {pct(1 - best / retail)} off the {naira(retail)} retail benchmark · {naira((retail - best) * bestTier.qty)}{' '}
-            kept by {/^(8|11|18)/.test(String(bestTier.qty)) ? 'an' : 'a'} {bestTier.qty}-bag lot. Against the {naira(lot.retailMedian)} source median the same lot is about{' '}
-            {pct(1 - best / lot.retailMedian)} cheaper.
+            {/* the foot uses the same basis as the headline: the target tier, not the deepest one */}
+            {pct(1 - targetPrice / retail)} off the {naira(retail)} retail benchmark ·{' '}
+            {naira((retail - targetPrice) * lot.targetQty)} kept by{' '}
+            {/^(8|11|18)/.test(String(lot.targetQty)) ? 'an' : 'a'} {lot.targetQty}-bag lot. Against the{' '}
+            {naira(lot.retailMedian)} source median the same lot is about {pct(1 - targetPrice / lot.retailMedian)} cheaper.
           </p>
         </div>
       </section>
@@ -218,7 +220,7 @@ export default function Landing({ onEnter }) {
             <li>
               Savings are always measured against the {naira(retail)} retail benchmark, and the page says so. Against
               the {naira(lot.retailMedian)} median of the same public price data the lot is about{' '}
-              {pct(1 - best / lot.retailMedian)} cheaper, and that number is shown too.
+              {pct(1 - targetPrice / lot.retailMedian)} cheaper, and that number is shown too.
             </li>
           </ul>
         </div>

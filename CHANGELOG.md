@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.1
+
+The hero card quoted two discount bases at once: the headline named the lot target (11% off
+retail for rice) while the foot still used the deepest tier (15%). The foot now uses the same
+tier the headline does, so the card has one basis:
+
+- rice: 11% off the ₦62,000 benchmark, ₦56,000 kept by an 8-bag lot
+- beans: 12% off the ₦68,000 benchmark, ₦48,000 kept by a 6-bag lot
+- garri: 13% off the ₦20,000 benchmark, ₦20,000 kept by an 8-bag lot
+
+The comparison against the source median stays, and it also uses the target tier now, so the
+page does not quote two median figures either. The sources section still names the deepest
+price step explicitly when it talks about it.
+
+`verify-fixes` now checks, for all three lots, that the foot's percentage equals the
+headline's price against retail and that the bag count in the foot is the lot's target.
+
 ## 0.3.0
 
 Three motions, and the hero card's hierarchy.
